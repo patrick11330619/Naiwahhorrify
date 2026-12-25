@@ -24,13 +24,20 @@
       box-shadow: inset 0 0 90px 30px rgba(185, 28, 28, 0.88);
       transition: opacity 0.12s linear;
     }
-    /* 樹洞縫隙遮罩 */
+    /* 樹洞縫隙遮罩（不規則樹皮裂縫＋深色內壁） */
     #hollow-mask {
       position: fixed; inset: 0; pointer-events: none; opacity: 0;
       transition: opacity 0.35s ease; z-index: 15;
-      background: radial-gradient(ellipse 38% 68% at 50% 50%, transparent 0%, rgba(12, 8, 5, 0.92) 72%, rgba(5, 3, 2, 0.98) 100%);
-      border-left: 18px solid #120c08;
-      border-right: 18px solid #120c08;
+      background:
+        radial-gradient(ellipse 34% 62% at 50% 50%, transparent 0%, rgba(8, 5, 3, 0.42) 56%, rgba(4, 2, 1, 0.96) 86%),
+        repeating-linear-gradient(92deg, rgba(28, 16, 9, 0.14) 0px, rgba(10, 6, 3, 0.22) 6px, rgba(0, 0, 0, 0.18) 12px);
+      clip-path: polygon(
+        0% 0%, 100% 0%, 100% 100%, 0% 100%,
+        0% 50%,
+        24% 48%, 27% 28%, 35% 15%, 48% 12%, 62% 16%, 72% 30%, 76% 52%,
+        71% 74%, 61% 86%, 47% 89%, 34% 84%, 26% 70%, 24% 50%
+      );
+      box-shadow: inset 0 0 110px 42px rgba(3, 2, 1, 0.96);
     }
     #hollow-mask.active { opacity: 1; }
     /* 動態恐怖短句提示 */
@@ -393,11 +400,16 @@
     let lastBreathSound = 0;
     let flashlightFlickerDelay = 0;
     let isJumpscarePending = false;
+    let jumpscareDelayTimer = 0;
     let lowBatWarned = false;
     let hideSubtitleCooldown = 0;
     let naiwaSpeedMult = 1.0;
     let lockedNailong = null;
     let hidingTimer = 0;
+    let hollowBaseYaw = 0;
+    let hollowEnterAnim = 0; // 0 = 外面, 1 = 完全在洞內
+    let audioFilter = null;
+    let audioMaster = null;
     let naiwaFleeTriggered = false;
     let hollowPatrolCount = 0;
     let hollowPatrolAngle = 0;
@@ -433,6 +445,8 @@
     let overheatLimit = 25;
     let tiltDistortTimer = 0;
     let nailongFleeCooldown = 0;
+    let naiwaLastPos = new THREE.Vector3();
+    let naiwaStuckTimer = 0;
 
     // 新手保護（僅第一場生效）與一次性按鍵提示
     let rookieProtectionActive = false;
@@ -479,7 +493,16 @@
     function ensureAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
+        if (AC) {
+          audioCtx = new AC();
+          audioFilter = audioCtx.createBiquadFilter();
+          audioFilter.type = 'lowpass';
+          audioFilter.frequency.value = 18000;
+          audioMaster = audioCtx.createGain();
+          audioMaster.gain.value = 1.0;
+          audioFilter.connect(audioMaster);
+          audioMaster.connect(audioFilter || audioCtx.destination);
+        }
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     }
@@ -493,7 +516,7 @@
       osc.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(vol, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(g); g.connect(audioCtx.destination);
+      osc.connect(g); g.connect(audioFilter || audioCtx.destination);
       osc.start(now); osc.stop(now + dur);
     }
 
@@ -507,7 +530,7 @@
       osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
       gain.gain.setValueAtTime(0.08, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.connect(gain); gain.connect(audioFilter || audioCtx.destination);
       osc.start(now); osc.stop(now + 0.055);
     }
 
@@ -526,7 +549,7 @@
       const gain = audioCtx.createGain();
       gain.gain.setValueAtTime(vol, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      src.connect(filter); filter.connect(gain); gain.connect(audioFilter || audioCtx.destination);
       src.start(now);
     }
 
@@ -543,7 +566,7 @@
         gain.gain.setValueAtTime(0.001, now + delay);
         gain.gain.linearRampToValueAtTime(vol, now + delay + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.13);
-        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.connect(gain); gain.connect(audioFilter || audioCtx.destination);
         osc.start(now + delay); osc.stop(now + delay + 0.14);
       });
     }
@@ -560,7 +583,7 @@
         g.gain.setValueAtTime(0.001, now + i * 0.065);
         g.gain.linearRampToValueAtTime(0.16, now + i * 0.065 + 0.015);
         g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.32);
-        osc.connect(g); g.connect(audioCtx.destination);
+        osc.connect(g); g.connect(audioFilter || audioCtx.destination);
         osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.34);
       });
     }
@@ -575,7 +598,7 @@
       osc.frequency.exponentialRampToValueAtTime(entering ? 95 : 280, now + 0.22);
       g.gain.setValueAtTime(0.14, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(g); g.connect(audioCtx.destination);
+      osc.connect(g); g.connect(audioFilter || audioCtx.destination);
       osc.start(now); osc.stop(now + 0.26);
       playNoiseBurst(entering ? 320 : 480, 0.16, 0.06);
     }
@@ -590,7 +613,7 @@
         osc.frequency.setValueAtTime(freq, now + i * 0.05);
         g.gain.setValueAtTime(0.12, now + i * 0.05);
         g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.18);
-        osc.connect(g); g.connect(audioCtx.destination);
+        osc.connect(g); g.connect(audioFilter || audioCtx.destination);
         osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.2);
       });
     }
@@ -624,7 +647,7 @@
       osc2.frequency.exponentialRampToValueAtTime(920, now + 0.25);
       g.gain.setValueAtTime(0.28, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 1.28);
-      osc.connect(g); osc2.connect(g); g.connect(audioCtx.destination);
+      osc.connect(g); osc2.connect(g); g.connect(audioFilter || audioCtx.destination);
       osc.start(now); osc2.start(now);
       osc.stop(now + 1.3); osc2.stop(now + 1.3);
     }
@@ -930,6 +953,11 @@
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
         if (Math.hypot(x - 0, z - 36) < 7 || Math.hypot(x - 0, z - 22) < 5.5 || Math.hypot(x, z - exitGatePos.z) < 8) continue;
+        let tooCloseToTree = false;
+        for (const existing of trees) {
+          if (Math.hypot(x - existing.x, z - existing.z) < 3.8) { tooCloseToTree = true; break; }
+        }
+        if (tooCloseToTree) continue;
 
         const tg = new THREE.Group();
         tg.position.set(x, 0, z);
@@ -1088,11 +1116,16 @@
       lastBreathSound = 0;
       flashlightFlickerDelay = 0;
       isJumpscarePending = false;
+      jumpscareDelayTimer = 0;
+      if (ambientLight) ambientLight.intensity = 0.36;
+      if (hemiLight) hemiLight.intensity = 0.28;
       lowBatWarned = false;
       hideSubtitleCooldown = 0;
       naiwaSpeedMult = 1.0;
       lockedNailong = null;
       hidingTimer = 0;
+      hollowEnterAnim = 0;
+      if (audioFilter && audioCtx) audioFilter.frequency.setTargetAtTime(18000, audioCtx.currentTime, 0.1);
       naiwaFleeTriggered = false;
       hollowPatrolCount = 0;
       hollowPatrolAngle = 0;
@@ -1120,6 +1153,8 @@
       overheatLimit = 25;
       tiltDistortTimer = 0;
       nailongFleeCooldown = 0;
+      naiwaLastPos.copy(naiwaState.pos);
+      naiwaStuckTimer = 0;
 
       // 判斷是否為第一場遊戲（僅第一場開啟 15 秒新手保護期）
       const firstMatchDone = localStorage.getItem('naiwa_first_match_done');
@@ -1471,6 +1506,7 @@
             hollowUses.set(h, used + 1);
           }
           player.hidingIn = h;
+          hollowBaseYaw = player.yaw;
           hollowShineTimer = 0;
           player.lightOn = false;
           hidingTimer = 0;
@@ -1616,7 +1652,14 @@
 
       if (isJumpscarePending) {
         flashlight.intensity = 0;
+        jumpscareDelayTimer -= dt;
         renderer.render(scene, camera);
+        if (jumpscareDelayTimer <= 0) {
+          isJumpscarePending = false;
+          gameState = 'jumpscare';
+          jumpscareTimer = 1.35;
+          playJumpscareScream();
+        }
         return;
       }
 
@@ -1626,26 +1669,7 @@
       if (nailongFleeCooldown > 0) nailongFleeCooldown -= dt;
       if (tiltDistortTimer > 0) tiltDistortTimer -= dt;
 
-      // 困難 & 惡夢：衝刺太靠近未救出的奶龍，牠會受驚轉移並發出驚叫引來奶蛙
-      if ((difficulty === 'hard' || difficulty === 'nightmare') && isSprinting && nailongFleeCooldown <= 0) {
-        for (const n of nailongs) {
-          if (!n.rescued && player.pos.distanceTo(n.pos) < 8.5) {
-            nailongFleeCooldown = 8.0;
-            const ang = Math.random() * Math.PI * 2;
-            const rad = 18 + Math.random() * 22;
-            n.pos.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
-            n.mesh.position.copy(n.pos);
-            if (lockedNailong === n) lockedNailong = null;
-            playTone(880, 0.25, 'sawtooth', 0.14);
-            showSubtitle('奶龍被你的腳步聲嚇跑了！', 2200, true);
-            if (lures.length === 0) {
-              naiwaState.mode = 'chase';
-              naiwaState.target.copy(player.pos);
-            }
-            break;
-          }
-        }
-      }
+
 
       // 惡夢：樹洞回馬槍計時器
       if (returnAmbushPending) {
@@ -1715,21 +1739,7 @@
         }
       }
 
-      // 惡夢模式：假奶龍哭聲與假心跳壓迫
-      if (difficulty === 'nightmare') {
-        fakeCryTimer -= dt;
-        if (fakeCryTimer <= 0) {
-          fakeCryTimer = 14 + Math.random() * 14;
-          playTone(690, 0.22, 'sine', 0.045);
-          showSubtitle('遠處似乎有奶龍的聲音……', 1800, false);
-        }
-        fakeHbTimer -= dt;
-        if (fakeHbTimer <= 0 && distToPlayer > 18) {
-          fakeHbTimer = 18 + Math.random() * 16;
-          playHeartbeat(0.5);
-          document.getElementById('danger-flash').style.opacity = '0.28';
-        }
-      }
+
       if (exitOutlineTimer > 0 && exitOutlineGroup) {
         exitOutlineTimer -= dt;
         exitOutlineGroup.visible = exitOutlineTimer > 0;
@@ -1805,17 +1815,89 @@
       }
       player.noise += (targetNoise - player.noise) * Math.min(1, dt * 6);
 
+      const distToPlayer = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
+
+      // 樹洞進出平滑轉場 (0 = 外面, 1 = 洞內)
+      const targetHollowAnim = player.hidingIn ? 1 : 0;
+      hollowEnterAnim += (targetHollowAnim - hollowEnterAnim) * Math.min(1, dt * 6.5);
+
+      // 限制躲在樹洞時的轉頭角度 (±0.82 rad ≈ ±47°)
+      if (player.hidingIn) {
+        let diff = player.yaw - hollowBaseYaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const maxYaw = 0.82;
+        if (diff > maxYaw) player.yaw = hollowBaseYaw + maxYaw;
+        if (diff < -maxYaw) player.yaw = hollowBaseYaw - maxYaw;
+      }
+
+      // 視野 FOV 與呼吸晃動
+      const targetFov = 68 - hollowEnterAnim * 10; // 洞內縮小到 58° 強化窺視感
+      if (Math.abs(camera.fov - targetFov) > 0.1) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
+        camera.updateProjectionMatrix();
+      }
+
+      // 樹洞內外低通濾波悶音切換
+      if (audioFilter && audioCtx) {
+        const targetCutoff = player.hidingIn ? 620 : 18000;
+        audioFilter.frequency.setTargetAtTime(targetCutoff, audioCtx.currentTime, 0.12);
+      }
+
       // 相機與手電筒同步
-      const eyeH = player.crouching ? 1.15 : 1.7;
-      const breathBob = player.stamina < 15 ? Math.sin(now * 0.008) * 0.03 : 0;
+      const baseEyeH = player.crouching ? 1.15 : 1.7;
+      const eyeH = baseEyeH - hollowEnterAnim * 0.42; // 鑽進樹洞壓低視角
+      const panicRate = player.hidingIn && distToPlayer < 12 ? 0.011 : 0.0032;
+      const breathBob = (player.stamina < 15 || player.hidingIn) ? Math.sin(now * panicRate) * (player.hidingIn ? 0.024 : 0.03) : 0;
       const bobY = (moving ? Math.sin(player.bobPhase) * 0.05 : 0) + breathBob;
-      camera.position.set(player.pos.x, eyeH + bobY, player.pos.z);
+      let shakeX = 0, shakeY = 0;
+      if (player.hidingIn && distToPlayer < 11) {
+        const s = (11 - distToPlayer) / 11;
+        shakeX = (Math.random() - 0.5) * 0.04 * s;
+        shakeY = (Math.random() - 0.5) * 0.04 * s;
+      }
+      camera.position.set(player.pos.x + shakeX, eyeH + bobY + shakeY, player.pos.z);
       camera.rotation.order = 'YXZ';
       camera.rotation.y = player.yaw;
       camera.rotation.x = player.pitch;
       camera.rotation.z = tiltDistortTimer > 0 ? Math.sin(now * 0.004) * 0.14 : 0;
 
-      const distToPlayer = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
+      // 困難 & 惡夢：衝刺太靠近未救出的奶龍，牠會受驚轉移並發出驚叫引來奶蛙
+      if ((difficulty === 'hard' || difficulty === 'nightmare') && isSprinting && nailongFleeCooldown <= 0) {
+        for (const n of nailongs) {
+          if (!n.rescued && player.pos.distanceTo(n.pos) < 8.5) {
+            nailongFleeCooldown = 8.0;
+            const ang = Math.random() * Math.PI * 2;
+            const rad = 18 + Math.random() * 22;
+            n.pos.set(Math.cos(ang) * rad, 0, Math.sin(ang) * rad);
+            n.mesh.position.copy(n.pos);
+            if (lockedNailong === n) lockedNailong = null;
+            playTone(880, 0.25, 'sawtooth', 0.14);
+            showSubtitle('奶龍被你的腳步聲嚇跑了！', 2200, true);
+            if (lures.length === 0) {
+              naiwaState.mode = 'chase';
+              naiwaState.target.copy(player.pos);
+            }
+            break;
+          }
+        }
+      }
+
+      // 惡夢模式：假奶龍哭聲與假心跳壓迫
+      if (difficulty === 'nightmare') {
+        fakeCryTimer -= dt;
+        if (fakeCryTimer <= 0) {
+          fakeCryTimer = 14 + Math.random() * 14;
+          playTone(690, 0.22, 'sine', 0.045);
+          showSubtitle('遠處似乎有奶龍的聲音……', 1800, false);
+        }
+        fakeHbTimer -= dt;
+        if (fakeHbTimer <= 0 && distToPlayer > 18) {
+          fakeHbTimer = 18 + Math.random() * 16;
+          playHeartbeat(0.5);
+          document.getElementById('danger-flash').style.opacity = '0.28';
+        }
+      }
 
       const lookDir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
       flashlight.position.copy(camera.position);
@@ -1838,7 +1920,15 @@
       } else {
         flashlight.intensity = 0;
       }
-      scene.fog.density = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
+      if (player.hidingIn) {
+        ambientLight.intensity = 0.26;
+        hemiLight.intensity = 0.22;
+        scene.fog.density = 0.048;
+      } else {
+        ambientLight.intensity = 0.36;
+        hemiLight.intensity = 0.28;
+        scene.fog.density = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
+      }
       document.getElementById('hollow-mask').classList.toggle('active', Boolean(player.hidingIn));
 
       // 更新誘餌
@@ -1902,20 +1992,20 @@
             const wx = hPos.x + Math.cos(hollowPatrolAngle) * patrolRadius;
             const wz = hPos.z + Math.sin(hollowPatrolAngle) * patrolRadius;
             naiwaState.target.set(wx, 0, wz);
-            if (Math.hypot(naiwaState.pos.x - wx, naiwaState.pos.z - wz) < 1.6) {
+            if (Math.hypot(naiwaState.pos.x - wx, naiwaState.pos.z - wz) < 2.2 || (difficulty === 'easy' && hidingTimer > 6.5)) {
               hollowPatrolCount++;
               hollowPatrolAngle += Math.PI * 0.65; // 繞樹洞巡邏下一個角度
-              if (hollowPatrolCount >= ((difficulty === 'hard' || difficulty === 'nightmare') ? 5 : 3)) {
-                // 巡邏數次（3 個點位）沒找到目標，離開巡邏點
+              if (hollowPatrolCount >= ((difficulty === 'hard' || difficulty === 'nightmare') ? 5 : 3) || (difficulty === 'easy' && hidingTimer > 6.5)) {
+                // 巡邏數次沒找到目標，強制離開巡邏點
                 naiwaFleeTriggered = true;
                 hollowPatrolMode = false;
                 naiwaState.mode = 'patrol';
                 const awayAngle = Math.atan2(naiwaState.pos.z - hPos.z, naiwaState.pos.x - hPos.x) + (Math.random() - 0.5) * 0.8;
                 const farR = WORLD_RADIUS - 12;
                 naiwaState.target.set(
-                  Math.max(-farR, Math.min(farR, hPos.x + Math.cos(awayAngle) * 38)),
+                  Math.max(-farR, Math.min(farR, hPos.x + Math.cos(awayAngle) * 42)),
                   0,
-                  Math.max(-farR, Math.min(farR, hPos.z + Math.sin(awayAngle) * 38))
+                  Math.max(-farR, Math.min(farR, hPos.z + Math.sin(awayAngle) * 42))
                 );
                 showSubtitle('奶蛙繞了幾圈沒找到你，正在離開……', 2800, false);
                 if (difficulty === 'nightmare' && Math.random() < 0.35) {
@@ -1941,15 +2031,9 @@
               }
               if (hollowShineTimer >= 2.0 && !isJumpscarePending) {
                 isJumpscarePending = true;
+                jumpscareDelayTimer = 0.22;
                 showSubtitle('它看見你了，正衝進樹洞！', 1600, true);
                 player.hidingIn = null;
-                setTimeout(() => {
-                  isJumpscarePending = false;
-                  if (gameState !== 'playing') return;
-                  gameState = 'jumpscare';
-                  jumpscareTimer = 1.35;
-                  playJumpscareScream();
-                }, 220);
               }
             } else {
               hollowShineTimer = Math.max(0, hollowShineTimer - dt * 0.5);
@@ -2057,6 +2141,26 @@
           resolveTreeCollision(naiwaState.pos, 0.72, true);
           naiwaState.yaw = Math.atan2(ndx, ndz);
           naiwaState.walkPhase += dt * (naiwaState.mode === 'chase' ? 11 : 7);
+
+          // 卡住自動脫困偵測
+          if (Math.hypot(naiwaState.pos.x - naiwaLastPos.x, naiwaState.pos.z - naiwaLastPos.z) < 0.015) {
+            naiwaStuckTimer += dt;
+            if (naiwaStuckTimer > 1.2) {
+              naiwaStuckTimer = 0;
+              const escapeAng = Math.random() * Math.PI * 2;
+              naiwaState.pos.x += Math.cos(escapeAng) * 1.4;
+              naiwaState.pos.z += Math.sin(escapeAng) * 1.4;
+              resolveTreeCollision(naiwaState.pos, 0.72, false);
+              if (naiwaState.mode === 'patrol') {
+                const a = Math.random() * Math.PI * 2;
+                const r = 8 + Math.random() * (WORLD_RADIUS - 16);
+                naiwaState.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
+              }
+            }
+          } else {
+            naiwaStuckTimer = 0;
+          }
+          naiwaLastPos.copy(naiwaState.pos);
         }
       }
 
@@ -2089,14 +2193,8 @@
       // 抓到判定（新手保護期間不會被抓死）
       if (!rookieProtectionActive && !player.hidingIn && distToPlayer < 2.35 && !isJumpscarePending) {
         isJumpscarePending = true;
+        jumpscareDelayTimer = 0.25;
         flashlight.intensity = 0;
-        setTimeout(() => {
-          isJumpscarePending = false;
-          if (gameState !== 'playing') return;
-          gameState = 'jumpscare';
-          jumpscareTimer = 1.35;
-          playJumpscareScream();
-        }, 250);
         return;
       }
 
