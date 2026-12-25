@@ -35,7 +35,7 @@
     #hollow-mask.active { opacity: 1; }
     /* 動態恐怖短句提示 */
     #horror-subtitle {
-      position: fixed; top: 22%; left: 50%; transform: translateX(-50%);
+      position: fixed; top: 38%; left: 50%; transform: translateX(-50%); max-width: 90vw; white-space: normal;
       font-family: 'Noto Serif TC', serif; font-size: 1.05rem; letter-spacing: 0.14em;
       color: rgba(244, 244, 245, 0.92); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
       pointer-events: none; opacity: 0; transition: opacity 0.45s ease;
@@ -225,9 +225,10 @@
         <p class="text-xs text-slate-400 tracking-wider pt-1">救出 5 隻奶龍，開啟北側出口逃生</p>
       </div>
       <div class="grid grid-cols-1 gap-2">
-        <button data-diff="easy" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest border-emerald-400/70 text-emerald-200 bg-emerald-950/60">簡單模式（含箭頭＋距離）</button>
-        <button data-diff="normal" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest">一般模式（僅顯示距離）</button>
-        <button data-diff="nightmare" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest">惡夢模式（無指示器）</button>
+        <button data-diff="easy" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest border-emerald-400/70 text-emerald-200 bg-emerald-950/60">簡單模式（含箭頭＋距離）</button>
+        <button data-diff="normal" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">一般模式（僅顯示距離）</button>
+        <button data-diff="hard" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">困難模式（無指示器＋樹洞限制）</button>
+        <button data-diff="nightmare" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">惡夢模式（純機制極限壓迫）</button>
       </div>
       <div class="flex gap-2">
         <button id="btn-guide" class="btn-game flex-1 py-3.5 text-xs tracking-[0.2em] border-slate-400/50 text-slate-200 bg-black/60 hover:bg-slate-900/70">
@@ -396,6 +397,35 @@
     let hideSubtitleCooldown = 0;
     let naiwaSpeedMult = 1.0;
     let lockedNailong = null;
+    let hidingTimer = 0;
+    let naiwaFleeTriggered = false;
+    let hollowPatrolCount = 0;
+    let hollowPatrolAngle = 0;
+    let hollowPatrolMode = false;
+    let hollowShineTimer = 0;
+    let hollowUses = new WeakMap();
+    let exitOutlineTimer = 0;
+    let exitOutlineGroup = null;
+    let nightmareBatDrain = 2.2;
+    let leafZones = [];
+    let lightOnDuration = 0;
+    let lightOverheated = false;
+    let lastLookYaw = 0;
+    let hollowPeekNoiseCooldown = 0;
+    let naiwaStunTimer = 0;
+    let lastLightToggleTime = 0;
+    let lastLurePos = null;
+    let lureIgnoreCount = 0;
+    let fakeCryTimer = 14;
+    let fakeHbTimer = 16;
+    let gateHoldTimer = 0;
+    let earRingTimer = 0;
+    let peekCheckTimer = 0;
+    let isNaiwaPeeking = false;
+    let batteryChargeTimer = 0;
+    let batteryChargingTarget = null;
+    let nailongCryTimer = 6;
+    let lastSafeHollowDist = 999;
 
     // 新手保護（僅第一場生效）與一次性按鍵提示
     let rookieProtectionActive = false;
@@ -509,6 +539,68 @@
         osc.connect(gain); gain.connect(audioCtx.destination);
         osc.start(now + delay); osc.stop(now + delay + 0.14);
       });
+    }
+
+    function playRescueSound() {
+      if (!audioEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.065);
+        g.gain.setValueAtTime(0.001, now + i * 0.065);
+        g.gain.linearRampToValueAtTime(0.16, now + i * 0.065 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.32);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + i * 0.065); osc.stop(now + i * 0.065 + 0.34);
+      });
+    }
+
+    function playHollowSound(entering) {
+      if (!audioEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(entering ? 240 : 140, now);
+      osc.frequency.exponentialRampToValueAtTime(entering ? 95 : 280, now + 0.22);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.26);
+      playNoiseBurst(entering ? 320 : 480, 0.16, 0.06);
+    }
+
+    function playBatterySound() {
+      if (!audioEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [660, 990, 1320].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.05);
+        g.gain.setValueAtTime(0.12, now + i * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.18);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.2);
+      });
+    }
+
+    function playLureSound() {
+      if (!audioEnabled || !audioCtx) return;
+      playNoiseBurst(1600, 0.14, 0.12);
+      playTone(420, 0.12, 'sawtooth', 0.12);
+      setTimeout(() => playNoiseBurst(260, 0.28, 0.14), 110);
+    }
+
+    let stepSoundTimer = 0;
+    function playFootstepSound(isSprinting, isCrouching) {
+      if (!audioEnabled || !audioCtx) return;
+      const freq = isSprinting ? 190 : (isCrouching ? 110 : 145);
+      const vol = isSprinting ? 0.08 : (isCrouching ? 0.025 : 0.045);
+      playNoiseBurst(freq + Math.random() * 40, 0.08, vol);
     }
 
     function playJumpscareScream() {
@@ -810,6 +902,17 @@
       ambientParticles = new THREE.Points(particleGeo, particleMat);
       scene.add(ambientParticles);
 
+      // 枯葉區／淺水窪（踩上去噪音放大 1.5 倍）
+      const leafCoords = [[-8, 28], [10, 18], [-18, 4], [6, -12], [-12, -26], [18, -10]];
+      const leafMat = new THREE.MeshBasicMaterial({ color: 0x3b2f1d, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+      leafCoords.forEach(([lx, lz]) => {
+        const patch = new THREE.Mesh(new THREE.CircleGeometry(3.2, 16), leafMat);
+        patch.rotation.x = -Math.PI / 2;
+        patch.position.set(lx, 0.02, lz);
+        scene.add(patch);
+        leafZones.push({ x: lx, z: lz, r: 3.2 });
+      });
+
       // 森林樹木（避開起點正前方 [0, 22] 視線通道）
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.92 });
       const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x163826, roughness: 0.85 });
@@ -880,6 +983,23 @@
       exitBeacon.position.set(exitGatePos.x, 14, exitGatePos.z);
       scene.add(exitBeacon);
 
+      // 惡夢模式出口亮框（無視障礙物顯示 2 秒）
+      exitOutlineGroup = new THREE.Group();
+      const frameGeo = new THREE.BoxGeometry(5.8, 6.4, 0.4);
+      const edgesGeo = new THREE.EdgesGeometry(frameGeo);
+      const edgesMat = new THREE.LineBasicMaterial({
+        color: 0x34d399,
+        depthTest: false,
+        transparent: true,
+        opacity: 0.95
+      });
+      const edgesLine = new THREE.LineSegments(edgesGeo, edgesMat);
+      edgesLine.position.set(exitGatePos.x, 3.2, exitGatePos.z);
+      edgesLine.renderOrder = 999;
+      exitOutlineGroup.add(edgesLine);
+      exitOutlineGroup.visible = false;
+      scene.add(exitOutlineGroup);
+
       // 建立奶蛙
       naiwaGroup = buildNaiwa();
       scene.add(naiwaGroup);
@@ -943,7 +1063,13 @@
       naiwaGroup.scale.set(1.18, 1.18, 1.18);
       naiwaGroup.rotation.z = 0;
 
-      rescuedCount = 0; lureCount = 1; exitUnlocked = false;
+      rescuedCount = 0;
+      lureCount = (difficulty === 'hard' || difficulty === 'nightmare') ? 0 : 1;
+      exitUnlocked = false;
+      hollowShineTimer = 0;
+      hollowUses = new WeakMap();
+      exitOutlineTimer = 0;
+      if (exitOutlineGroup) exitOutlineGroup.visible = false;
       exitLight.intensity = 0.4;
       heartbeatCooldown = 0;
       fakeAlertTimer = 18;
@@ -959,6 +1085,27 @@
       hideSubtitleCooldown = 0;
       naiwaSpeedMult = 1.0;
       lockedNailong = null;
+      hidingTimer = 0;
+      naiwaFleeTriggered = false;
+      hollowPatrolCount = 0;
+      hollowPatrolAngle = 0;
+      hollowPatrolMode = false;
+      lightOnDuration = 0;
+      lightOverheated = false;
+      hollowPeekNoiseCooldown = 0;
+      naiwaStunTimer = 0;
+      lastLurePos = null;
+      lureIgnoreCount = 0;
+      fakeCryTimer = 14;
+      fakeHbTimer = 16;
+      gateHoldTimer = 0;
+      earRingTimer = 0;
+      peekCheckTimer = 0;
+      isNaiwaPeeking = false;
+      batteryChargeTimer = 0;
+      batteryChargingTarget = null;
+      nailongCryTimer = 6;
+      lastSafeHollowDist = 999;
 
       // 判斷是否為第一場遊戲（僅第一場開啟 15 秒新手保護期）
       const firstMatchDone = localStorage.getItem('naiwa_first_match_done');
@@ -992,7 +1139,7 @@
         nailongs.push({ mesh, pos: new THREE.Vector3(sx, 0, sz), rescued: false });
       });
 
-      const batSpots = [[-10, 20], [14, -4], [-6, -24]];
+      const batSpots = (difficulty === 'hard' || difficulty === 'nightmare') ? [[14, -4]] : [[-10, 20], [14, -4], [-6, -24]];
       batSpots.forEach(([bx, bz]) => {
         const mesh = buildBatteryMesh();
         mesh.position.set(bx, 0, bz);
@@ -1000,12 +1147,12 @@
         batteries.push({ mesh, pos: new THREE.Vector3(bx, 0, bz), picked: false });
       });
 
-      const diffLabel = difficulty === 'nightmare' ? '惡夢' : (difficulty === 'normal' ? '一般' : '簡單');
+      const diffLabel = difficulty === 'nightmare' ? '惡夢' : (difficulty === 'hard' ? '困難' : (difficulty === 'normal' ? '一般' : '簡單'));
       document.getElementById('hud-diff').textContent = diffLabel;
       const indWrap = document.getElementById('indicator-wrap');
       const aN = document.getElementById('arrow-naiwa');
       const aT = document.getElementById('arrow-target');
-      if (difficulty === 'nightmare') {
+      if (difficulty === 'hard' || difficulty === 'nightmare') {
         indWrap.classList.add('hidden');
       } else {
         indWrap.classList.remove('hidden');
@@ -1136,9 +1283,29 @@
     function toggleLight() {
       ensureAudio();
       document.getElementById('btn-light').classList.remove('btn-hint-glow');
+      if (player.hidingIn && difficulty !== 'hard' && difficulty !== 'nightmare') {
+        showSubtitle('躲藏時無法開啟手電筒', 1800, false);
+        return;
+      }
       if (player.battery <= 0) { player.lightOn = false; return; }
       player.lightOn = !player.lightOn;
-      if (player.lightOn) flashlightFlickerDelay = 0.12;
+      if (player.lightOn) {
+        flashlightFlickerDelay = 0.12;
+        const tNow = performance.now();
+        if (tNow - lastLightToggleTime < 450 && difficulty !== 'nightmare' && !player.hidingIn) {
+          const toN = new THREE.Vector3(naiwaState.pos.x - player.pos.x, 0, naiwaState.pos.z - player.pos.z);
+          const dN = toN.length();
+          if (dN > 6 && dN < 18) {
+            toN.normalize();
+            const lXZ = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            if (lXZ.dot(toN) > 0.72) {
+              naiwaStunTimer = 1.1;
+              showSubtitle('強光讓奶蛙短暫愣住了！', 1400, false);
+            }
+          }
+        }
+        lastLightToggleTime = tNow;
+      }
       playClickSound();
     }
 
@@ -1153,8 +1320,31 @@
       const mesh = buildLureMesh();
       mesh.position.copy(pos);
       scene.add(mesh);
-      lures.push({ mesh, pos, life: 9.0 });
-      playTone(520, 0.14, 'triangle', 0.16);
+      if (difficulty === 'nightmare') {
+        if (Math.random() < 0.25) {
+          showSubtitle('誘餌潮濕了，只冒出白煙……', 1800, true);
+          playNoiseBurst(420, 0.2, 0.05);
+          scene.remove(mesh);
+          return;
+        }
+        if (lastLurePos && lastLurePos.distanceTo(pos) < 12) {
+          lureIgnoreCount++;
+          if (lureIgnoreCount >= 1) {
+            showSubtitle('它識破了誘餌，正朝你走來！', 2200, true);
+            naiwaState.mode = 'chase';
+            naiwaState.target.copy(player.pos);
+            scene.remove(mesh);
+            return;
+          }
+        } else {
+          lureIgnoreCount = 0;
+        }
+        lastLurePos = pos.clone();
+        lures.push({ mesh, pos, life: 3.5 });
+      } else {
+        lures.push({ mesh, pos, life: 9.0 });
+      }
+      playLureSound();
     }
 
     function handleInteract() {
@@ -1163,17 +1353,29 @@
       if (gameState !== 'playing') return;
       if (player.hidingIn) {
         player.hidingIn = null;
-        playTone(300, 0.1, 'sine', 0.1);
+        hidingTimer = 0;
+        naiwaFleeTriggered = false;
+        hollowPatrolCount = 0;
+        hollowPatrolMode = false;
+        playHollowSound(false);
         return;
       }
       for (const n of nailongs) {
         if (!n.rescued && player.pos.distanceTo(n.pos) < 4.2) {
           n.rescued = true;
           if (lockedNailong === n) lockedNailong = null;
+          // 奶龍被救出後立即從畫面與場景中隱藏並移除
+          n.mesh.visible = false;
+          if (n.mesh.parent) n.mesh.parent.remove(n.mesh);
           scene.remove(n.mesh);
           rescuedCount++;
-          lureCount++;
-          playTone(760, 0.18, 'triangle', 0.2);
+          if (difficulty === 'nightmare') {
+            if (Math.random() < 0.5) lureCount++;
+            naiwaSpeedMult += 0.05;
+          } else {
+            lureCount++;
+          }
+          playRescueSound();
 
           if (lures.length === 0 && !rookieProtectionActive) {
             naiwaState.mode = 'chase';
@@ -1183,6 +1385,7 @@
           showSubtitle('它正在趕來……', 2800, true);
 
           if (rescuedCount === 4) {
+            playNoiseBurst(80, 0.7, 0.22); // 大門預備震動聲
             scene.fog.color.setHex(0x1f0b0d);
             scene.background.setHex(0x1f0b0d);
             naiwaSpeedMult = 1.08;
@@ -1193,7 +1396,11 @@
           if (rescuedCount >= TOTAL_NAILONG) {
             exitUnlocked = true;
             exitLight.intensity = 3.2;
-            if (exitBeacon) exitBeacon.material.opacity = 0.22;
+            if (exitBeacon) exitBeacon.material.opacity = difficulty === 'nightmare' ? 0.05 : 0.22;
+            if (difficulty === 'hard' && exitOutlineGroup) {
+              exitOutlineTimer = 2.0; // 困難模式：出口亮框無視障礙顯示 2 秒
+              exitOutlineGroup.visible = true;
+            }
             setTimeout(() => {
               if (gameState === 'playing') showSubtitle('北側大門開了，快跑！', 3200, false);
             }, 1500);
@@ -1203,26 +1410,34 @@
       }
       for (const b of batteries) {
         if (!b.picked && player.pos.distanceTo(b.pos) < 4.2) {
-          b.picked = true;
-          scene.remove(b.mesh);
-          player.battery = 100;
-          lowBatWarned = false;
-          player.noise = 100;
-          if (lures.length === 0 && !rookieProtectionActive) {
-            naiwaState.mode = 'chase';
-            naiwaState.target.copy(player.pos);
+          if (batteryChargingTarget !== b) {
+            batteryChargingTarget = b;
+            batteryChargeTimer = 1.0;
+            showSubtitle('正在裝入電池……（1 秒）', 1000, false);
+            playNoiseBurst(900, 0.25, 0.08);
           }
-          showSubtitle('咔噠。聲音似乎傳得很遠……', 2500, true);
-          playTone(880, 0.12, 'sine', 0.18);
-          setTimeout(() => playTone(1175, 0.18, 'triangle', 0.16), 90);
           return;
         }
       }
       for (const h of hollows) {
         if (Math.hypot(player.pos.x - h.pos.x, player.pos.z - h.pos.z) < 4.4) {
+          if (difficulty === 'hard' || difficulty === 'nightmare') {
+            const used = hollowUses.get(h) || 0;
+            if (used >= 2) {
+              showSubtitle('這個樹洞已經藏不住了……快換一個！', 2200, true);
+              return;
+            }
+            hollowUses.set(h, used + 1);
+          }
           player.hidingIn = h;
+          hollowShineTimer = 0;
           player.lightOn = false;
-          playTone(220, 0.15, 'sine', 0.12);
+          hidingTimer = 0;
+          naiwaFleeTriggered = false;
+          hollowPatrolCount = 0;
+          hollowPatrolMode = true;
+          hollowPatrolAngle = Math.atan2(naiwaState.pos.z - h.pos.z, naiwaState.pos.x - h.pos.x);
+          playHollowSound(true);
           return;
         }
       }
@@ -1365,6 +1580,83 @@
       }
 
       survivalTime += dt;
+      if (earRingTimer > 0) earRingTimer -= dt;
+      if (naiwaStunTimer > 0) naiwaStunTimer -= dt;
+
+      // 電池裝填讀條（1 秒）
+      if (batteryChargingTarget) {
+        if (player.pos.distanceTo(batteryChargingTarget.pos) > 4.6) {
+          batteryChargingTarget = null;
+          batteryChargeTimer = 0;
+        } else {
+          batteryChargeTimer -= dt;
+          if (batteryChargeTimer <= 0) {
+            const b = batteryChargingTarget;
+            batteryChargingTarget = null;
+            b.picked = true;
+            scene.remove(b.mesh);
+            player.battery = 100;
+            lowBatWarned = false;
+            player.noise = 100;
+            if (lures.length === 0 && !rookieProtectionActive) {
+              naiwaState.mode = 'chase';
+              naiwaState.target.copy(player.pos);
+            }
+            showSubtitle('咔噠。聲音似乎傳得很遠……', 2500, true);
+            playBatterySound();
+          }
+        }
+      }
+
+      // 手電筒過熱（連續開超過 25 秒開始滋滋閃爍並暴露位置）
+      if (player.lightOn && !player.hidingIn) {
+        lightOnDuration += dt;
+        if (lightOnDuration > 25) {
+          lightOverheated = true;
+          if (Math.random() < 0.06) {
+            playNoiseBurst(1800, 0.06, 0.04);
+            player.noise = Math.max(player.noise, 55);
+          }
+          if (lightOnDuration > 25 && lightOnDuration < 25.1) {
+            showSubtitle('手電筒過熱了！關燈冷卻一下……', 2000, true);
+          }
+        }
+      } else {
+        lightOnDuration = Math.max(0, lightOnDuration - dt * 2.5);
+        lightOverheated = false;
+      }
+
+      // 迷路奶龍微弱求救聲（15m 內）
+      nailongCryTimer -= dt;
+      if (nailongCryTimer <= 0) {
+        nailongCryTimer = 7 + Math.random() * 5;
+        for (const n of nailongs) {
+          if (!n.rescued && player.pos.distanceTo(n.pos) < 15) {
+            playTone(720, 0.16, 'sine', 0.05);
+            break;
+          }
+        }
+      }
+
+      // 惡夢模式：假奶龍哭聲與假心跳壓迫
+      if (difficulty === 'nightmare') {
+        fakeCryTimer -= dt;
+        if (fakeCryTimer <= 0) {
+          fakeCryTimer = 14 + Math.random() * 14;
+          playTone(690, 0.22, 'sine', 0.045);
+          showSubtitle('遠處似乎有奶龍的聲音……', 1800, false);
+        }
+        fakeHbTimer -= dt;
+        if (fakeHbTimer <= 0 && distToPlayer > 18) {
+          fakeHbTimer = 18 + Math.random() * 16;
+          playHeartbeat(0.5);
+          document.getElementById('danger-flash').style.opacity = '0.28';
+        }
+      }
+      if (exitOutlineTimer > 0 && exitOutlineGroup) {
+        exitOutlineTimer -= dt;
+        exitOutlineGroup.visible = exitOutlineTimer > 0;
+      }
 
       // 第一場新手保護期倒數
       if (rookieProtectionActive) {
@@ -1397,6 +1689,11 @@
         player.pos.addScaledVector(forward, -mz * speed * dt);
         resolveTreeCollision(player.pos, 0.45, false);
         player.bobPhase += dt * (isSprinting ? 14 : 9);
+        stepSoundTimer -= dt;
+        if (stepSoundTimer <= 0) {
+          playFootstepSound(isSprinting, player.crouching);
+          stepSoundTimer = isSprinting ? 0.28 : (player.crouching ? 0.56 : 0.42);
+        }
       }
 
       // 體力 / 電量 / 噪音
@@ -1404,7 +1701,7 @@
       else player.stamina = Math.min(100, player.stamina + (player.hidingIn ? 28 : 14) * dt);
 
       if (player.lightOn) {
-        player.battery = Math.max(0, player.battery - 1.35 * dt);
+        player.battery = Math.max(0, player.battery - ((difficulty === 'hard' || difficulty === 'nightmare') ? nightmareBatDrain : 1.35) * dt);
         if (player.battery < 18 && !lowBatWarned) {
           lowBatWarned = true;
           showSubtitle('手電筒快撐不住了……', 2400, true);
@@ -1412,7 +1709,16 @@
         if (player.battery <= 0) player.lightOn = false;
       }
 
-      let targetNoise = player.hidingIn ? 0 : (isSprinting ? 95 : (moving ? (player.crouching ? 18 : 48) : 0));
+      let leafMult = 1.0;
+      if (moving) {
+        for (const lz of leafZones) {
+          if (Math.hypot(player.pos.x - lz.x, player.pos.z - lz.z) < lz.r) {
+            leafMult = 1.5;
+            break;
+          }
+        }
+      }
+      let targetNoise = player.hidingIn ? 0 : ((isSprinting ? 95 : (moving ? (player.crouching ? 18 : 48) : 0)) * leafMult);
       if (player.stamina < 15 && !player.hidingIn) {
         targetNoise = Math.max(targetNoise, 36);
         if (now - lastBreathSound > 900) {
@@ -1455,7 +1761,7 @@
       } else {
         flashlight.intensity = 0;
       }
-      scene.fog.density = player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF;
+      scene.fog.density = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
       document.getElementById('hollow-mask').classList.toggle('active', Boolean(player.hidingIn));
 
       // 更新誘餌
@@ -1483,12 +1789,13 @@
       }
 
       // 奶蛙 AI（誘餌最高優先權；新手保護期只巡邏）
-      const baseDetect = difficulty === 'nightmare' ? 21 : (difficulty === 'normal' ? 18 : 15);
+      const baseDetect = (difficulty === 'hard' || difficulty === 'nightmare') ? 21 : (difficulty === 'normal' ? 18 : 15);
       const detectRange = baseDetect * (player.lightOn ? 1.42 : 0.68);
 
       // 距離連動心跳聲＋紅邊暗角預警（18m 內啟動）
       const dangerEl = document.getElementById('danger-flash');
-      if (distToPlayer < 18) {
+      const hbRange = (difficulty === 'hard' || difficulty === 'nightmare') ? 12 : 18;
+      if (distToPlayer < hbRange) {
         if (!hintedHeartbeat) {
           hintedHeartbeat = true;
           showSubtitle('有心跳聲！快關手電筒或蹲下躲進樹洞', 3200, true);
@@ -1508,24 +1815,133 @@
         dangerEl.style.opacity = '0';
       }
 
+      if (player.hidingIn) {
+        hidingTimer += dt;
+        const hPos = player.hidingIn.pos;
+        if (hollowPatrolMode && !naiwaFleeTriggered && lures.length === 0) {
+          const distToHollow = Math.hypot(naiwaState.pos.x - hPos.x, naiwaState.pos.z - hPos.z);
+          if (distToHollow < 14) {
+            const patrolRadius = 4.2; // 安全外圈半徑，不會撞到樹洞碰撞盒而抽搐
+            const wx = hPos.x + Math.cos(hollowPatrolAngle) * patrolRadius;
+            const wz = hPos.z + Math.sin(hollowPatrolAngle) * patrolRadius;
+            naiwaState.target.set(wx, 0, wz);
+            if (Math.hypot(naiwaState.pos.x - wx, naiwaState.pos.z - wz) < 1.6) {
+              hollowPatrolCount++;
+              hollowPatrolAngle += Math.PI * 0.65; // 繞樹洞巡邏下一個角度
+              if (hollowPatrolCount >= ((difficulty === 'hard' || difficulty === 'nightmare') ? 5 : 3)) {
+                // 巡邏數次（3 個點位）沒找到目標，離開巡邏點
+                naiwaFleeTriggered = true;
+                hollowPatrolMode = false;
+                naiwaState.mode = 'patrol';
+                const awayAngle = Math.atan2(naiwaState.pos.z - hPos.z, naiwaState.pos.x - hPos.x) + (Math.random() - 0.5) * 0.8;
+                const farR = WORLD_RADIUS - 12;
+                naiwaState.target.set(
+                  Math.max(-farR, Math.min(farR, hPos.x + Math.cos(awayAngle) * 38)),
+                  0,
+                  Math.max(-farR, Math.min(farR, hPos.z + Math.sin(awayAngle) * 38))
+                );
+                showSubtitle('奶蛙繞了幾圈沒找到你，正在離開……', 2800, false);
+              }
+            }
+          }
+        }
+        // 惡夢模式：躲在樹洞裡用手電筒照奶蛙太久，牠會直接衝進來
+        if (difficulty === 'nightmare' && player.lightOn && player.battery > 0) {
+          const toNaiwa = new THREE.Vector3(naiwaState.pos.x - player.pos.x, 0, naiwaState.pos.z - player.pos.z);
+          const nDist = toNaiwa.length();
+          if (nDist < 16) {
+            toNaiwa.normalize();
+            const lookXZ = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+            if (lookXZ.dot(toNaiwa) > 0.78) {
+              hollowShineTimer += dt;
+              if (hollowShineTimer > 0.6 && hollowShineTimer < 0.75) {
+                showSubtitle('光線照到它了……快關燈！', 1400, true);
+              }
+              if (hollowShineTimer >= 2.0 && !isJumpscarePending) {
+                isJumpscarePending = true;
+                showSubtitle('它看見你了，正衝進樹洞！', 1600, true);
+                player.hidingIn = null;
+                setTimeout(() => {
+                  isJumpscarePending = false;
+                  if (gameState !== 'playing') return;
+                  gameState = 'jumpscare';
+                  jumpscareTimer = 1.35;
+                  playJumpscareScream();
+                }, 220);
+              }
+            } else {
+              hollowShineTimer = Math.max(0, hollowShineTimer - dt * 0.5);
+            }
+          }
+        } else {
+          hollowShineTimer = 0;
+        }
+      } else {
+        hidingTimer = 0;
+        naiwaFleeTriggered = false;
+        hollowPatrolCount = 0;
+        hollowPatrolMode = false;
+      }
+
+      if (player.hidingIn) {
+        const dyaw = Math.abs(player.yaw - lastLookYaw);
+        if (dyaw > 0.04) {
+          hollowPeekNoiseCooldown -= dt;
+          if (hollowPeekNoiseCooldown <= 0) {
+            hollowPeekNoiseCooldown = 2.0;
+            playNoiseBurst(380, 0.14, 0.05);
+            if (hollowPatrolCount > 0) hollowPatrolCount--;
+          }
+        }
+        // 惡夢模式：奶蛙查洞（停在洞口往裡看）
+        if (difficulty === 'nightmare' && distToPlayer < 7 && !isNaiwaPeeking) {
+          peekCheckTimer += dt;
+          if (peekCheckTimer > 2.2) {
+            isNaiwaPeeking = true;
+            peekCheckTimer = 0;
+            showSubtitle('它正湊在洞口往裡看……別動！', 1800, true);
+          }
+        } else if (isNaiwaPeeking) {
+          if (dyaw > 0.03 || player.lightOn) {
+            isNaiwaPeeking = false;
+            player.hidingIn = null;
+            showSubtitle('被它看見了！', 1400, true);
+            gameState = 'jumpscare';
+            jumpscareTimer = 1.35;
+            playJumpscareScream();
+          } else if (distToPlayer > 9) {
+            isNaiwaPeeking = false;
+          }
+        }
+        // 出洞時機提示
+        if (lastSafeHollowDist < 15 && distToPlayer >= 15) {
+          showSubtitle('聲音遠去了，現在可以離開……', 1800, false);
+        }
+        lastSafeHollowDist = distToPlayer;
+      } else {
+        isNaiwaPeeking = false;
+        peekCheckTimer = 0;
+      }
+      lastLookYaw = player.yaw;
+
       hideSubtitleCooldown -= dt;
-      if (player.hidingIn && distToPlayer < 10 && hideSubtitleCooldown <= 0) {
+      if (player.hidingIn && distToPlayer < 10 && hideSubtitleCooldown <= 0 && !naiwaFleeTriggered) {
         hideSubtitleCooldown = 8;
         showSubtitle('別呼吸……它就在外面。', 2200, true);
       }
 
       fakeAlertTimer -= dt;
       if (fakeAlertTimer <= 0) {
-        fakeAlertTimer = 18 + Math.random() * 20;
+        fakeAlertTimer = (difficulty === 'hard' || difficulty === 'nightmare') ? (9 + Math.random() * 11) : (18 + Math.random() * 20);
         if (distToPlayer > 25) playNoiseBurst(1200, 0.08, 0.07);
       }
 
       const prevMode = naiwaState.mode;
-      let nSpeed = (difficulty === 'nightmare' ? 4.9 : (difficulty === 'normal' ? 4.3 : 3.8)) * naiwaSpeedMult;
+      let nSpeed = ((difficulty === 'hard' || difficulty === 'nightmare') ? 4.9 : (difficulty === 'normal' ? 4.3 : 3.8)) * naiwaSpeedMult;
       if (lures.length > 0) {
         naiwaState.mode = 'lure';
         naiwaState.target.copy(lures[0].pos);
-      } else if (!rookieProtectionActive && !player.hidingIn && (distToPlayer < detectRange || player.noise > 68)) {
+      } else if (!rookieProtectionActive && !player.hidingIn && (distToPlayer < detectRange || player.noise > ((difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68))) {
         naiwaState.mode = 'chase';
         naiwaState.target.copy(player.pos);
         nSpeed += 0.9;
@@ -1545,7 +1961,7 @@
         showSubtitle('它發現你了……', 2400, true);
       }
 
-      if (freezeTimer > 0) {
+      if (freezeTimer > 0 || naiwaStunTimer > 0) {
         freezeTimer -= dt;
         naiwaGroup.rotation.z = Math.sin(now * 0.02) * 0.12;
       } else {
@@ -1602,10 +2018,23 @@
         return;
       }
 
-      // 出口逃脫判定
+      // 出口逃脫判定（惡夢模式需停留拉開大門 2 秒）
       if (exitUnlocked && Math.hypot(player.pos.x - exitGatePos.x, player.pos.z - exitGatePos.z) < 4.5) {
-        endGame(true);
-        return;
+        if (difficulty === 'nightmare') {
+          gateHoldTimer += dt;
+          player.noise = 100;
+          if (Math.random() < 0.08) playNoiseBurst(160, 0.25, 0.14);
+          showSubtitle(`正在拉開鐵門…… ${(Math.min(2.0, gateHoldTimer)).toFixed(1)} / 2.0 秒`, 300, true);
+          if (gateHoldTimer >= 2.0) {
+            endGame(true);
+            return;
+          }
+        } else {
+          endGame(true);
+          return;
+        }
+      } else {
+        gateHoldTimer = 0;
       }
 
       // 更新 HUD
@@ -1661,7 +2090,7 @@
       }
 
       // 更新方向指示器（奶龍提示器檢索到一隻後即鎖定，直到該奶龍被救出）
-      if (difficulty !== 'nightmare') {
+      if (difficulty !== 'hard' && difficulty !== 'nightmare') {
         updateArrow(document.getElementById('arrow-naiwa'), document.getElementById('dist-naiwa'), naiwaState.pos, '奶蛙');
         if (exitUnlocked) {
           lockedNailong = null;
