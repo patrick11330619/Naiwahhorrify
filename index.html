@@ -20,6 +20,7 @@
     #vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 5;
       background: radial-gradient(circle at center, transparent 42%, rgba(0, 0, 0, 0.78) 100%);
+      transition: background 0.25s linear;
     }
     #danger-flash {
       position: fixed; inset: 0; pointer-events: none; z-index: 6; opacity: 0;
@@ -38,11 +39,11 @@
     #hollow-mask svg { width: 100%; height: 100%; display: block; forced-color-adjust: none; }
     /* 動態恐怖短句提示 */
     #horror-subtitle {
-      position: fixed; top: 38%; left: 50%; transform: translateX(-50%); max-width: 90vw; white-space: normal;
+      position: fixed; top: 24%; left: 50%; transform: translateX(-50%); max-width: 90vw; white-space: normal;
       font-family: 'Noto Serif TC', serif; font-size: 1.05rem; letter-spacing: 0.14em;
       color: rgba(244, 244, 245, 0.92); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
       pointer-events: none; opacity: 0; transition: opacity 0.45s ease;
-      z-index: 25; text-align: center; white-space: nowrap;
+      z-index: 25; text-align: center; white-space: normal; line-height: 1.5;
     }
     #horror-subtitle.show { opacity: 1; }
     #horror-subtitle.danger { color: #f87171; }
@@ -164,6 +165,84 @@
       border: 1px solid rgba(226, 232, 240, 0.55);
       pointer-events: none;
     }
+    /* === 血色之月彩蛋：VHS 雜訊、掃描線與風格 B 終端機假斷線 === */
+    #blood-noise {
+      position: fixed; inset: 0; pointer-events: none; z-index: 16;
+      opacity: 0; transition: opacity 0.25s linear;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.16) 0px,
+          rgba(0, 0, 0, 0.16) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at center, transparent 42%, rgba(75, 0, 0, 0.45) 100%);
+    }
+    #blood-noise::before {
+      content: ''; position: fixed; inset: -10%; width: 120%; height: 120%;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/%3E%3C/svg%3E");
+      opacity: 0.38;
+      animation: staticShift 0.11s steps(2) infinite;
+    }
+    @keyframes staticShift {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-2%, 1%); }
+      50% { transform: translate(2%, -1%); }
+      75% { transform: translate(-1%, -2%); }
+      100% { transform: translate(1%, 2%); }
+    }
+    #blood-disconnect {
+      position: fixed; inset: 0; z-index: 100;
+      background: #000000; color: #e2e8f0;
+      display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+      padding: 10vw; font-family: 'JetBrains Mono', ui-monospace, monospace;
+      pointer-events: auto;
+    }
+    #blood-disconnect.hidden { display: none; }
+    .bm-cursor {
+      display: inline-block; width: 9px; height: 1.1em; background: #ef4444;
+      vertical-align: middle; margin-left: 4px;
+      animation: bmBlink 0.7s step-end infinite;
+    }
+    @keyframes bmBlink { 50% { opacity: 0; } }
+    @keyframes hudGlitchOut {
+      0% { opacity: 1; transform: translate(0, 0); filter: hue-rotate(0deg); }
+      20% { opacity: 0.2; transform: translate(-6px, 2px); }
+      40% { opacity: 0.9; transform: translate(4px, -3px); filter: hue-rotate(90deg); }
+      60% { opacity: 0.1; transform: translate(-2px, 0); }
+      80% { opacity: 0.6; transform: translate(3px, 1px); }
+      100% { opacity: 0; transform: translate(0, 0); }
+    }
+    .hud-glitch-out { animation: hudGlitchOut 0.48s steps(2) forwards !important; }
+    #bm-blackout {
+      position: fixed; inset: 0; background: #000; z-index: 95;
+      pointer-events: none; opacity: 0;
+    }
+    @keyframes hudCorrupt {
+      0%, 84%, 100% { filter: none; transform: translate(0, 0); border-color: rgba(220, 38, 38, 0.65); }
+      86% { filter: hue-rotate(-30deg) contrast(1.5); transform: translate(-3px, 1px); }
+      88% { filter: contrast(1.8); transform: translate(4px, -2px); opacity: 0.65; }
+      90% { transform: translate(-1px, 0); opacity: 1; }
+    }
+    .hud-blood-corrupt {
+      animation: hudCorrupt 1.1s steps(2) infinite !important;
+      background: rgba(28, 4, 4, 0.86) !important;
+      border-color: rgba(220, 38, 38, 0.72) !important;
+      color: #fecaca !important;
+      box-shadow: 0 0 18px rgba(185, 28, 28, 0.45) !important;
+    }
+    #bm-afterimage {
+      position: fixed; inset: 0;
+      pointer-events: none; z-index: 105; opacity: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(18, 0, 0, 0.88);
+      transition: opacity 0.05s linear;
+    }
+    #bm-afterimage svg {
+      width: min(72vw, 420px); height: auto;
+      filter: drop-shadow(0 0 36px rgba(185, 28, 28, 0.75)) contrast(1.3);
+    }
     .arrow-svg {
       filter: drop-shadow(0 0 6px currentColor);
       transition: transform 0.08s linear;
@@ -171,6 +250,26 @@
   </style>
 </head>
 <body>
+  <div id="blood-noise"></div>
+  <div id="bm-blackout"></div>
+  <div id="bm-afterimage">
+    <svg viewBox="0 0 300 320" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="150" cy="155" rx="108" ry="125" fill="#473c26" stroke="#1c0202" stroke-width="6"/>
+      <ellipse cx="105" cy="126" rx="28" ry="34" fill="#000"/>
+      <ellipse cx="195" cy="126" rx="28" ry="34" fill="#000"/>
+      <circle cx="105" cy="126" r="4.5" fill="#ef4444"/>
+      <circle cx="195" cy="126" r="4.5" fill="#ef4444"/>
+      <path d="M98 156 Q95 215 102 252 M114 158 Q118 198 112 225 M188 156 Q192 218 184 256 M204 158 Q208 200 202 230" stroke="#680000" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M72 208 Q150 288 228 208 Q150 232 72 208 Z" fill="#050000" stroke="#520000" stroke-width="5"/>
+      <path d="M96 216 L104 236 L114 218 L124 240 L135 220 L146 244 L157 220 L168 242 L179 218 L190 236 L202 216" fill="#d6c7a9"/>
+    </svg>
+  </div>
+  <div id="blood-disconnect" class="hidden">
+    <div id="bm-terminal-text" class="text-sm sm:text-base leading-loose tracking-wider space-y-2 text-rose-100"></div>
+    <button id="btn-bm-reload" class="hidden mt-10 text-xs tracking-[0.25em] text-slate-500 hover:text-slate-200 underline underline-offset-4 transition">
+      [ 重新整理 ]
+    </button>
+  </div>
   <div id="vignette"></div>
   <div id="danger-flash"></div>
   <div id="hollow-mask">
@@ -303,7 +402,7 @@
   </div>
 
   <!-- 右上方向指示器（簡單：箭頭+距離｜一般：僅距離｜惡夢：隱藏） -->
-  <div id="indicator-wrap" class="hidden fixed top-32 right-3 z-20 flex gap-2 items-center pointer-events-none">
+  <div id="indicator-wrap" class="hidden fixed top-[156px] right-3 z-20 flex gap-2 items-center pointer-events-none">
     <div class="flex flex-col items-center gap-1">
       <svg id="arrow-naiwa" class="arrow-svg w-8 h-8 text-rose-500" viewBox="0 0 24 24" fill="currentColor">
         <path d="M12 2L4 20l8-4 8 4L12 2z"/>
@@ -704,6 +803,29 @@
     let peekGraceTimer = 0;
     let lightOverheatCooldown = 0;
 
+    // === 血色之月彩蛋狀態 ===
+    let isBloodMoon = false;
+    let forceBloodMoonTest = false;
+    let bloodMoonStage = 0; // 0=正常, 1=第2隻變紅月, 2=第3隻異變+雜訊+15秒倒數, 3=奪取控制權強制面向, 4=跳殺/斷線
+    let bloodMoonCountdown = 0;
+    let bloodMoonAnimTimer = 0;
+    let bloodMoonJumpscareTimer = 0;
+    let bloodMoonSilencePending = false;
+    let bloodMoonSilenceTimer = 0;
+    let moonMesh = null;
+    let moonLight = null;
+    let naiwaBloodEyeGroup = null;
+    let naiwaBloodMouthPlane = null;
+    let naiwaNormalEyes = [];
+    let naiwaNormalSmile = null;
+    let naiwaBodyMeshes = [];
+    let bloodTearTex = null;
+    let bloodMouthTex = null;
+    let bloodTearsCanvas = null;
+    let bloodTearLen = 0;
+    let bloodMoonEarRingOsc = null;
+    let bloodMoonEarRingGain = null;
+
     // 新手保護（僅第一場生效）與一次性按鍵提示
     // 成就系統定義與進度
     const ACHIEVEMENTS = [
@@ -813,6 +935,7 @@
 
     // === 恐怖短句提示 ===
     function showSubtitle(text, duration = 2600, isDanger = false) {
+      if (isBloodMoon && bloodMoonStage >= 2 && !text.includes('它') && !text.includes('別') && !text.includes('跑不動') && !text.includes('訊號')) return;
       const el = document.getElementById('horror-subtitle');
       if (!el) return;
       el.textContent = text;
@@ -832,24 +955,76 @@
       naiwaLaugh: './audio/naiwa_laugh.mp3',// YouTube 奶蛙笑聲
       jumpscare: './audio/jumpscare.mp3'    // 被抓到跳殺音效
     };
-    const audioPool = {};
-    function playExternalAudio(key, vol = 0.85, fallbackFn = null) {
+    // 預載解碼的 Web Audio Buffer（消除手機瀏覽器開關手電筒的延遲）
+    const audioBuffers = {};
+    const activeExternalSources = {};
+    const audioCooldowns = {};
+    let audioPreloaded = false;
+
+    function preloadAllExternalAudio() {
+      if (audioPreloaded || !audioCtx) return;
+      audioPreloaded = true;
+      Object.entries(AUDIO_ASSETS).forEach(([key, url]) => {
+        fetch(url)
+          .then((res) => { if (!res.ok) throw new Error('load fail'); return res.arrayBuffer(); })
+          .then((buf) => audioCtx.decodeAudioData(buf))
+          .then((decoded) => { audioBuffers[key] = decoded; })
+          .catch(() => {});
+      });
+    }
+
+    function stopExternalAudio(key) {
+      const s = activeExternalSources[key];
+      if (s) {
+        try { s.stop(); } catch (e) {}
+        activeExternalSources[key] = null;
+      }
+    }
+
+    function stopAllExternalAudio(exceptKey = null) {
+      Object.keys(activeExternalSources).forEach((k) => {
+        if (k !== exceptKey) stopExternalAudio(k);
+      });
+    }
+
+    function playExternalAudio(key, vol = 0.85, fallbackFn = null, opts = {}) {
       if (!audioEnabled) return;
-      const src = AUDIO_ASSETS[key];
-      if (!src) { if (fallbackFn) fallbackFn(); return; }
-      try {
-        if (!audioPool[key]) {
-          audioPool[key] = new Audio(src);
-          audioPool[key].preload = 'auto';
+      ensureAudio();
+      preloadAllExternalAudio();
+
+      const nowMs = performance.now();
+      const cooldownMs = opts.cooldownMs || 0;
+      if (cooldownMs > 0 && audioCooldowns[key] && (nowMs - audioCooldowns[key] < cooldownMs)) {
+        return;
+      }
+
+      const buf = audioBuffers[key];
+      if (buf && audioCtx && audioCtx.state === 'running') {
+        if (opts.singleton && activeExternalSources[key]) {
+          // 單例：上一聲還沒播完不重複疊加
+          return;
         }
-        const a = audioPool[key].cloneNode();
-        a.volume = Math.max(0, Math.min(1, vol));
-        const p = a.play();
-        if (p !== undefined) {
-          p.catch(() => { if (fallbackFn) fallbackFn(); });
+        if (cooldownMs > 0) audioCooldowns[key] = nowMs;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const gain = audioCtx.createGain();
+        gain.gain.value = Math.max(0, Math.min(1, vol));
+        src.connect(gain);
+        gain.connect(opts.bypassFilter ? (audioMaster || audioCtx.destination) : (audioFilter || audioCtx.destination));
+        if (opts.singleton) {
+          activeExternalSources[key] = src;
+          src.onended = () => {
+            if (activeExternalSources[key] === src) activeExternalSources[key] = null;
+          };
         }
-      } catch (e) {
-        if (fallbackFn) fallbackFn();
+        src.start(0);
+        return;
+      }
+
+      // 尚未解碼完成時的備援（若為 fallbackFn 優先，否則走 HTML Audio）
+      if (fallbackFn) {
+        if (cooldownMs > 0) audioCooldowns[key] = nowMs;
+        fallbackFn();
       }
     }
 
@@ -868,6 +1043,7 @@
         }
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx) preloadAllExternalAudio();
     }
 
     function playTone(freq, dur, type = 'sine', vol = 0.15) {
@@ -999,7 +1175,7 @@
     }
 
     function playJumpscareScream() {
-      playExternalAudio('jumpscare', 0.80, () => {
+      stopAllExternalAudio('jumpscare'); playExternalAudio('jumpscare', 0.62, () => {
       if (!audioEnabled || !audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
@@ -1047,6 +1223,172 @@
       });
     }
 
+    // === 血色之月：動態流血與裂嘴貼圖 ===
+    function createBloodTearTexture() {
+      bloodTearsCanvas = document.createElement('canvas');
+      bloodTearsCanvas.width = 256; bloodTearsCanvas.height = 256;
+      const tex = new THREE.CanvasTexture(bloodTearsCanvas);
+      redrawBloodTears(0.2);
+      return tex;
+    }
+
+    function redrawBloodTears(progress) {
+      if (!bloodTearsCanvas) return;
+      const ctx = bloodTearsCanvas.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      const len = 36 + Math.min(1, progress) * 195;
+      // 左眼與右眼下方的不規則氧化暗紅血痕
+      const streams = [
+        { x: 64, w: 12, k: 1.0 },
+        { x: 78, w: 6, k: 0.72 },
+        { x: 178, w: 11, k: 0.94 },
+        { x: 192, w: 7, k: 0.68 }
+      ];
+      streams.forEach((s) => {
+        const g = ctx.createLinearGradient(s.x, 22, s.x, 22 + len * s.k);
+        g.addColorStop(0, 'rgba(62, 0, 0, 0.95)');
+        g.addColorStop(0.65, 'rgba(98, 4, 4, 0.88)');
+        g.addColorStop(1, 'rgba(128, 0, 0, 0.0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(s.x - s.w / 2, 20, s.w, len * s.k, s.w / 2);
+        ctx.fill();
+      });
+      if (bloodTearTex) bloodTearTex.needsUpdate = true;
+    }
+
+    function createBloodMouthTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 256, 128);
+      // 裂到兩頰的黑洞大嘴與微紅內緣
+      ctx.fillStyle = '#090000';
+      ctx.beginPath();
+      ctx.moveTo(18, 48);
+      ctx.quadraticCurveTo(128, 118, 238, 48);
+      ctx.quadraticCurveTo(128, 66, 18, 48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#5c0000';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      // 鋸齒狀牙痕
+      ctx.fillStyle = '#d6c7a9';
+      for (let i = 0; i < 7; i++) {
+        const tx = 58 + i * 23;
+        ctx.beginPath();
+        ctx.moveTo(tx - 6, 56);
+        ctx.lineTo(tx, 72);
+        ctx.lineTo(tx + 6, 56);
+        ctx.closePath();
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function setNaiwaBloodMoonAppearance(active) {
+      naiwaNormalEyes.forEach((e) => { e.visible = !active; });
+      if (naiwaNormalSmile) naiwaNormalSmile.visible = !active;
+      if (naiwaBloodEyeGroup) naiwaBloodEyeGroup.visible = active;
+      if (naiwaBloodMouthPlane) naiwaBloodMouthPlane.visible = active;
+      naiwaBodyMeshes.forEach((m) => {
+        if (!m.material) return;
+        if (active) {
+          m.material.color.setHex(m.userData.isBelly ? 0x9e9580 : 0xa39765);
+        } else {
+          m.material.color.setHex(m.userData.isBelly ? 0xe6d49c : 0xf6c92c);
+        }
+      });
+    }
+
+    function startBloodMoonEarRing() {
+      if (!audioEnabled || !audioCtx || bloodMoonEarRingOsc) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 3200;
+        g.gain.value = 0.015;
+        osc.connect(g); g.connect(audioMaster || audioCtx.destination);
+        osc.start();
+        bloodMoonEarRingOsc = osc;
+        bloodMoonEarRingGain = g;
+      } catch (e) {}
+    }
+
+    function stopBloodMoonEarRing() {
+      if (bloodMoonEarRingOsc) {
+        try { bloodMoonEarRingOsc.stop(); } catch (e) {}
+        bloodMoonEarRingOsc = null;
+        bloodMoonEarRingGain = null;
+      }
+    }
+
+    function triggerBloodMoonDisconnect() {
+      bloodMoonStage = 4;
+      stopAllExternalAudio();
+      stopBloodMoonEarRing();
+      document.getElementById('blood-noise').style.opacity = '0';
+      document.getElementById('vignette').style.background = 'radial-gradient(circle at center, transparent 42%, rgba(0, 0, 0, 0.78) 100%)';
+      document.getElementById('crosshair').classList.remove('hidden');
+      document.getElementById('danger-flash').style.opacity = '0';
+      const screen = document.getElementById('blood-disconnect');
+      const textBox = document.getElementById('bm-terminal-text');
+      const reloadBtn = document.getElementById('btn-bm-reload');
+      screen.classList.remove('hidden');
+      textBox.innerHTML = '';
+      reloadBtn.classList.add('hidden');
+      gameState = 'ended';
+
+      const lines = [
+        '> CONNECTION TERMINATED.',
+        '> 訊號已被不明來源切斷。',
+        '> 不要再回頭找牠們了。'
+      ];
+      let lineIdx = 0;
+      let charIdx = 0;
+      let currentP = document.createElement('p');
+      textBox.appendChild(currentP);
+
+      function typeNext() {
+        if (lineIdx >= lines.length) {
+          currentP.innerHTML = currentP.textContent + '<span class="bm-cursor"></span>';
+          setTimeout(() => {
+            const ai = document.getElementById('bm-afterimage');
+            if (ai) {
+              ai.style.opacity = '0.92';
+              setTimeout(() => { ai.style.opacity = '0'; }, 280);
+            }
+          }, 1500);
+          setTimeout(() => {
+            const gLine = document.createElement('p');
+            gLine.className = 'text-rose-500/80 tracking-[0.25em]';
+            gLine.textContent = '> 0x4E_41_49_57_41 // 看見你了';
+            textBox.appendChild(gLine);
+          }, 2300);
+          setTimeout(() => { reloadBtn.classList.remove('hidden'); }, 3600);
+          return;
+        }
+        const line = lines[lineIdx];
+        if (charIdx < line.length) {
+          currentP.textContent += line[charIdx++];
+          setTimeout(typeNext, 55 + Math.random() * 45);
+        } else {
+          lineIdx++;
+          charIdx = 0;
+          if (lineIdx < lines.length) {
+            currentP = document.createElement('p');
+            textBox.appendChild(currentP);
+            setTimeout(typeNext, 550);
+          } else {
+            setTimeout(typeNext, 300);
+          }
+        }
+      }
+      typeNext();
+    }
+
     // === 奶蛙微笑貼圖 ===
     function createNaiwaSmileTexture() {
       const c = document.createElement('canvas');
@@ -1083,11 +1425,15 @@
       ];
       const bodyGeo = new THREE.LatheGeometry(pts, 36);
       const body = new THREE.Mesh(bodyGeo, yellowMat);
+      body.userData.isBelly = false;
+      naiwaBodyMeshes.push(body);
       g.add(body);
 
       const belly = new THREE.Mesh(new THREE.SphereGeometry(0.76, 28, 22), bellyMat);
       belly.scale.set(0.92, 1.02, 0.42);
       belly.position.set(0, 1.38, 0.66);
+      belly.userData.isBelly = true;
+      naiwaBodyMeshes.push(belly);
       g.add(belly);
 
       const legGeo = new THREE.CylinderGeometry(0.20, 0.16, 0.78, 16);
@@ -1133,6 +1479,7 @@
         const hi = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), hiMat);
         hi.position.set(0.032, 0.036, 0.095);
         eye.add(hi);
+        naiwaNormalEyes.push(eye);
         g.add(eye);
       });
 
@@ -1140,7 +1487,36 @@
       const smileMat = new THREE.MeshBasicMaterial({ map: smileTex, transparent: true, depthTest: true });
       const smilePlane = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.20), smileMat);
       smilePlane.position.set(0, 2.66, 0.58);
+      naiwaNormalSmile = smilePlane;
       g.add(smilePlane);
+
+      // 血色之月專用：全黑反光眼窩＋動態流血平面＋裂嘴貼圖
+      naiwaBloodEyeGroup = new THREE.Group();
+      const blackEyeMat = new THREE.MeshStandardMaterial({ color: 0x050000, roughness: 0.12, metalness: 0.6 });
+      [-0.25, 0.25].forEach((ex) => {
+        const bEye = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 16), blackEyeMat);
+        bEye.scale.set(1, 1.12, 0.55);
+        bEye.position.set(ex, 2.94, 0.43);
+        naiwaBloodEyeGroup.add(bEye);
+      });
+      bloodTearTex = createBloodTearTexture();
+      const tearPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.86, 0.72),
+        new THREE.MeshBasicMaterial({ map: bloodTearTex, transparent: true, depthTest: true })
+      );
+      tearPlane.position.set(0, 2.60, 0.57);
+      naiwaBloodEyeGroup.add(tearPlane);
+      naiwaBloodEyeGroup.visible = false;
+      g.add(naiwaBloodEyeGroup);
+
+      bloodMouthTex = createBloodMouthTexture();
+      naiwaBloodMouthPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.58, 0.28),
+        new THREE.MeshBasicMaterial({ map: bloodMouthTex, transparent: true, depthTest: true })
+      );
+      naiwaBloodMouthPlane.position.set(0, 2.64, 0.59);
+      naiwaBloodMouthPlane.visible = false;
+      g.add(naiwaBloodMouthPlane);
 
       g.scale.set(1.18, 1.18, 1.18);
       return g;
@@ -1296,6 +1672,16 @@
       document.body.prepend(renderer.domElement);
 
       ambientLight = new THREE.AmbientLight(0x283635, 0.36);
+      // 天空月亮（血色之月彩蛋會在救出第 2 隻時變暗紅）
+      moonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(5.6, 28, 28),
+        new THREE.MeshBasicMaterial({ color: 0xe2e8f0, fog: false })
+      );
+      moonMesh.position.set(-12, 22, -68);
+      scene.add(moonMesh);
+      moonLight = new THREE.DirectionalLight(0x94a3b8, 0.18);
+      moonLight.position.copy(moonMesh.position);
+      scene.add(moonLight);
       scene.add(ambientLight);
       hemiLight = new THREE.HemisphereLight(0x3a5256, 0x0d120e, 0.28);
       scene.add(hemiLight);
@@ -1383,7 +1769,7 @@
         tg.add(c1, c2);
 
         scene.add(tg);
-        trees.push({ x, z, trunkR: trunkR + 0.15 });
+        trees.push({ x, z, trunkR: trunkR + 0.15, mesh: tg });
       }
 
       // 樹洞躲藏點（加微光苔蘚提升辨識度）
@@ -1402,8 +1788,8 @@
         mossRing.position.y = 0.05;
         hg.add(mossRing);
         scene.add(hg);
-        hollows.push({ pos: new THREE.Vector3(hx, 0, hz) });
-        trees.push({ x: hx, z: hz, trunkR: 1.25 });
+        hollows.push({ pos: new THREE.Vector3(hx, 0, hz), mesh: hg });
+        trees.push({ x: hx, z: hz, trunkR: 1.25, mesh: hg });
       });
 
       // 北側出口大門
@@ -1607,6 +1993,29 @@
         rookieGraceTimer = 0;
       }
 
+      // 血色之月重置與機率判定（前 2 場不觸發，之後 1/30，或按下測試開關強制觸發）
+      let playCount = parseInt(localStorage.getItem('naiwa_play_count') || '0', 10) + 1;
+      localStorage.setItem('naiwa_play_count', String(playCount));
+      isBloodMoon = forceBloodMoonTest || (playCount >= 3 && Math.random() < (1 / 30));
+      bloodMoonStage = 0;
+      bloodMoonCountdown = 0;
+      bloodMoonAnimTimer = 0;
+      bloodMoonSilencePending = false;
+      bloodMoonSilenceTimer = 0;
+      trees.forEach((t) => { if (t.mesh) t.mesh.visible = true; });
+      ['hud-left', 'hud-right', 'indicator-wrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hud-glitch-out', 'hud-blood-corrupt');
+      });
+      const _bo = document.getElementById('bm-blackout'); if (_bo) _bo.style.opacity = '0';
+      const _ba = document.getElementById('bm-afterimage'); if (_ba) _ba.style.opacity = '0';
+      bloodTearLen = 0;
+      stopBloodMoonEarRing();
+      setNaiwaBloodMoonAppearance(false);
+      if (moonMesh) moonMesh.material.color.setHex(0xe2e8f0);
+      if (moonLight) moonLight.color.setHex(0x94a3b8);
+      document.getElementById('blood-noise').style.opacity = '0';
+      document.getElementById('blood-disconnect').classList.add('hidden');
       document.getElementById('danger-flash').style.opacity = '0';
       document.getElementById('hollow-mask').classList.remove('active');
       document.getElementById('horror-subtitle').classList.remove('show');
@@ -1618,6 +2027,13 @@
         [32, 16], [-14, 12], [8, -18], [-22, -10], [24, -26], [0, -24]
       ];
       let spots = candidateSpots.slice(0, 5);
+      if (forceBloodMoonTest) {
+        spots = [
+          [-2.2, 20], [0.0, 19.5], [2.2, 20],
+          [-22, -24], [22, -24]
+        ];
+        forceBloodMoonTest = false;
+      }
       if (difficulty === 'nightmare') {
         const shuffled = [...candidateSpots].sort(() => Math.random() - 0.5);
         spots = shuffled.slice(0, 5);
@@ -1703,7 +2119,7 @@
 
     function endGame(win) {
       if (win) {
-        playExternalAudio('victory', 0.60);
+        stopAllExternalAudio('victory'); playExternalAudio('victory', 0.48, null, { singleton: true, bypassFilter: true });
         unlockAchievement('escape_any');
         if (difficulty === 'normal') unlockAchievement('escape_normal');
         if (difficulty === 'hard') unlockAchievement('escape_hard');
@@ -2002,6 +2418,26 @@
             lureCount++;
           }
           playRescueSound();
+          if (isBloodMoon && rescuedCount === 2 && bloodMoonStage < 1) {
+            bloodMoonStage = 1;
+            if (moonMesh) moonMesh.material.color.setHex(0x990000);
+            if (moonLight) moonLight.color.setHex(0x7f1d1d);
+            scene.fog.color.setHex(0x1e0606);
+            scene.background.setHex(0x1e0606);
+            showSubtitle('天上的月亮……似乎變紅了。', 3200, true);
+          } else if (isBloodMoon && rescuedCount === 3 && bloodMoonStage < 2) {
+            bloodMoonStage = 2;
+            bloodMoonCountdown = 15.0;
+            bloodTearLen = 0.05;
+            setNaiwaBloodMoonAppearance(true);
+            ['hud-left', 'hud-right', 'indicator-wrap'].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.classList.add('hud-blood-corrupt');
+            });
+            document.getElementById('blood-noise').style.opacity = '0.12';
+            startBloodMoonEarRing();
+            showSubtitle('訊號受到強烈干擾……', 3000, true);
+          }
 
           if (lures.length === 0 && !rookieProtectionActive) {
             naiwaState.mode = 'chase';
@@ -2160,6 +2596,9 @@
       document.getElementById('dossier-overlay').classList.add('hidden');
       document.getElementById('menu-overlay').classList.remove('hidden');
     });
+    document.getElementById('btn-bm-reload').addEventListener('click', () => {
+      location.reload();
+    });
     document.getElementById('btn-reread-dossier').addEventListener('click', () => {
       ensureAudio();
       document.getElementById('menu-overlay').classList.add('hidden');
@@ -2234,6 +2673,30 @@
         ambientParticles.rotation.y += dt * 0.012;
       }
 
+      if (gameState === 'jumpscare' && isBloodMoon && bloodMoonStage >= 3) {
+        document.getElementById('hollow-mask').classList.remove('active');
+        document.getElementById('blood-noise').style.opacity = '0.45';
+        jumpscareTimer -= dt;
+        const dir = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        naiwaGroup.position.set(
+          player.pos.x + dir.x * 2.25 + (Math.random() - 0.5) * 0.06,
+          player.pos.y - 3.58 + (Math.random() - 0.5) * 0.05,
+          player.pos.z + dir.z * 2.25
+        );
+        naiwaGroup.rotation.set(0, player.yaw, 0);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(0, player.yaw, 0);
+        flashlight.intensity = (Math.random() < 0.5) ? 1.55 : 0.25;
+        flashlight.color.setHex(Math.random() < 0.5 ? 0xb91c1c : 0x7f1d1d);
+        flashlight.position.copy(camera.position);
+        flashlightTarget.position.copy(naiwaGroup.position).add(new THREE.Vector3(0, 3.35, 0));
+        renderer.render(scene, camera);
+        if (jumpscareTimer <= 0) {
+          triggerBloodMoonDisconnect();
+        }
+        return;
+      }
+
       if (gameState === 'jumpscare') {
         document.getElementById('hollow-mask').classList.remove('active');
         hollowEnterAnim = 0;
@@ -2286,6 +2749,123 @@
       }
 
       survivalTime += dt;
+      // 血色之月進行中邏輯
+      if (isBloodMoon && bloodMoonStage >= 2 && bloodMoonStage < 4) {
+        bloodTearLen = Math.min(1, bloodTearLen + dt * 0.055);
+        redrawBloodTears(bloodTearLen);
+        if (bloodMoonStage === 2) {
+          bloodMoonCountdown -= dt;
+          const prog = Math.max(0, Math.min(1, (15.0 - bloodMoonCountdown) / 15.0));
+          // 1) 雜訊隨 15 秒倒數漸進從 0.10 升至 0.38（保留森林輪廓）
+          document.getElementById('blood-noise').style.opacity = (0.10 + prog * 0.28).toFixed(2);
+          // 2) 窒息暗角隨倒數往中央收縮
+          const vigClear = Math.max(12, Math.round(42 - prog * 28));
+          document.getElementById('vignette').style.background = `radial-gradient(circle at center, transparent ${vigClear}%, rgba(${Math.round(prog * 48)}, 0, 0, ${(0.78 + prog * 0.18).toFixed(2)}) 100%)`;
+          // 3) 漸進式壓迫短句
+          if (bloodMoonCountdown < 10.2 && bloodMoonCountdown > 9.95) showSubtitle('它離你越來越近……', 2400, true);
+          else if (bloodMoonCountdown < 5.6 && bloodMoonCountdown > 5.35) showSubtitle('別看後面', 2200, true);
+          else if (bloodMoonCountdown < 2.4 && bloodMoonCountdown > 2.15) showSubtitle('跑不動了……', 2200, true);
+          // 4) 壓迫感：奶蛙距離隨倒數線性收束（18m → 7.5m）
+          const maxBmDist = 18.0 - prog * 10.5;
+          const _nd = Math.hypot(naiwaState.pos.x - player.pos.x, naiwaState.pos.z - player.pos.z);
+          if (_nd > maxBmDist) {
+            const ang = Math.atan2(naiwaState.pos.z - player.pos.z, naiwaState.pos.x - player.pos.x);
+            naiwaState.pos.set(player.pos.x + Math.cos(ang) * (maxBmDist - 0.5), 0, player.pos.z + Math.sin(ang) * (maxBmDist - 0.5));
+          }
+          if (bloodMoonCountdown <= 0) {
+            bloodMoonStage = 3;
+            player.hidingIn = null;
+            player.sprinting = false;
+            player.crouching = false;
+            joystickVec.x = 0; joystickVec.y = 0;
+            const hudLeftEl = document.getElementById('hud-left');
+            if (hudLeftEl) {
+              hudLeftEl.classList.add('hud-glitch-out');
+              setTimeout(() => { hudLeftEl.classList.add('hidden'); }, 480);
+            }
+            showPlayingUI(false);
+            document.getElementById('joystick-zone').classList.add('hidden');
+            document.getElementById('crosshair').classList.add('hidden');
+            trees.forEach((t) => { if (t.mesh) t.mesh.visible = false; });
+            // Place Naiwa clearly 10.5m in front of player so approach is unmistakable
+            const fwdX = -Math.sin(player.yaw);
+            const fwdZ = -Math.cos(player.yaw);
+            naiwaState.pos.set(player.pos.x + fwdX * 10.5, 0, player.pos.z + fwdZ * 10.5);
+            document.getElementById('blood-noise').style.opacity = '0.40';
+            showSubtitle('它 在 看 著 你', 2800, true);
+          }
+        } else if (bloodMoonStage === 3) {
+          // 剝奪控制權：強制平滑轉向並鎖定奶蛙
+          const dx = naiwaState.pos.x - player.pos.x;
+          const dz = naiwaState.pos.z - player.pos.z;
+          const targetYaw = Math.atan2(-dx, -dz);
+          let diffY = targetYaw - player.yaw;
+          while (diffY > Math.PI) diffY -= Math.PI * 2;
+          while (diffY < -Math.PI) diffY += Math.PI * 2;
+          player.yaw += diffY * Math.min(1, dt * 8.5);
+          player.pitch += (0.04 - player.pitch) * Math.min(1, dt * 6.0);
+          player.lightOn = true;
+
+          // 急速拉高黑紅濃霧，吞沒周圍樹木
+          if (scene.fog) {
+            scene.fog.color.setHex(0x140202);
+            scene.fog.density = Math.min(0.088, scene.fog.density + dt * 0.022);
+          }
+          if (scene.background) scene.background.setHex(0x140202);
+
+          // 0.35 秒極致死寂黑屏倒數（切斷所有聲音與畫面）
+          if (bloodMoonSilencePending) {
+            bloodMoonSilenceTimer -= dt;
+            document.getElementById('bm-blackout').style.opacity = '1';
+            flashlight.intensity = 0;
+            renderer.render(scene, camera);
+            if (bloodMoonSilenceTimer <= 0) {
+              bloodMoonSilencePending = false;
+              document.getElementById('bm-blackout').style.opacity = '0';
+              gameState = 'jumpscare';
+              jumpscareTimer = 1.4;
+              playJumpscareScream();
+            }
+            return;
+          }
+
+          // 奶蛙無視碰撞、頻閃瞬移逼近
+          const dN = Math.hypot(dx, dz);
+          bloodMoonAnimTimer -= dt;
+          if (bloodMoonAnimTimer <= 0) {
+            bloodMoonAnimTimer = 0.22;
+            if (dN > 2.2) {
+              const step = Math.min(dN - 2.1, 2.6);
+              naiwaState.pos.x -= (dx / dN) * step;
+              naiwaState.pos.z -= (dz / dN) * step;
+            }
+          }
+          naiwaGroup.position.set(naiwaState.pos.x, 0, naiwaState.pos.z);
+          naiwaGroup.rotation.set(0, Math.atan2(-dx, -dz), 0);
+          camera.position.set(player.pos.x, 1.7, player.pos.z);
+          camera.rotation.order = 'YXZ';
+          camera.rotation.set(player.pitch, player.yaw, 0);
+          flashlight.position.copy(camera.position);
+          flashlightTarget.position.copy(naiwaGroup.position).add(new THREE.Vector3(0, 3.0, 0));
+          // 手電筒接觸不良狂閃（避免肚子死白）
+          const strobeOn = Math.sin(now * 0.045) > 0.15;
+          flashlight.intensity = strobeOn ? 2.1 : 0.12;
+          flashlight.color.setHex(strobeOn ? 0xdc2626 : 0x3b0707);
+
+          if (Math.hypot(naiwaState.pos.x - player.pos.x, naiwaState.pos.z - player.pos.z) < 4.0) {
+            bloodMoonSilencePending = true;
+            bloodMoonSilenceTimer = 0.35;
+            stopAllExternalAudio();
+            stopBloodMoonEarRing();
+            document.getElementById('blood-noise').style.opacity = '0';
+            document.getElementById('bm-blackout').style.opacity = '1';
+            flashlight.intensity = 0;
+            return;
+          }
+          renderer.render(scene, camera);
+          return;
+        }
+      }
       if (earRingTimer > 0) earRingTimer -= dt;
       if (naiwaStunTimer > 0) naiwaStunTimer -= dt;
       if (nailongFleeCooldown > 0) nailongFleeCooldown -= dt;
@@ -2364,7 +2944,7 @@
         if (lightOnDuration > overheatLimit) {
           lightOverheated = true;
           if (Math.random() < 0.06) {
-            playExternalAudio('buzz', 0.45, () => playNoiseBurst(1800, 0.06, 0.04));
+            playExternalAudio('buzz', 0.32, () => playNoiseBurst(1800, 0.06, 0.04), { singleton: true, cooldownMs: 800 });
             player.noise = Math.max(player.noise, 55);
           }
           if (lightOnDuration > overheatLimit + 1.2) {
@@ -2423,7 +3003,8 @@
       if (isSprinting && !player.hidingIn && Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z) < 4.0) {
         hadCloseCallThisRun = true;
       }
-      const speed = isSprinting ? 8.2 : (player.crouching ? 3.2 : 5.2);
+      const bmSlow = (isBloodMoon && bloodMoonStage === 2 && bloodMoonCountdown < 5.0) ? (0.62 + 0.38 * (bloodMoonCountdown / 5.0)) : 1.0;
+      const speed = (isSprinting ? 8.2 : (player.crouching ? 3.2 : 5.2)) * bmSlow;
 
       if (moving) {
         const len = Math.hypot(moveX, moveZ);
@@ -2541,7 +3122,8 @@
       camera.rotation.order = 'YXZ';
       camera.rotation.y = player.yaw;
       camera.rotation.x = player.pitch;
-      camera.rotation.z = tiltDistortTimer > 0 ? Math.sin(now * 0.004) * 0.14 : 0;
+      const bmTilt = (isBloodMoon && bloodMoonStage === 2) ? Math.sin(now * 0.0028) * 0.045 * ((15.0 - bloodMoonCountdown) / 15.0) : 0;
+      camera.rotation.z = (tiltDistortTimer > 0 ? Math.sin(now * 0.004) * 0.14 : 0) + bmTilt;
 
       // 困難 & 惡夢：衝刺太靠近未救出的奶龍，牠會受驚轉移並發出驚叫引來奶蛙
       if ((difficulty === 'hard' || difficulty === 'nightmare') && isSprinting && nailongFleeCooldown <= 0) {
@@ -2893,7 +3475,7 @@
       fakeAlertTimer -= dt;
       if (fakeAlertTimer <= 0) {
         fakeAlertTimer = (difficulty === 'hard' || difficulty === 'nightmare') ? (9 + Math.random() * 11) : (18 + Math.random() * 20);
-        if (distToPlayer > 25) playExternalAudio('naiwaLaugh', 0.42, () => playNoiseBurst(1200, 0.08, 0.07));
+        if (distToPlayer > 25) { const laughVol = Math.max(0.08, Math.min(0.28, 0.28 * (1 - (distToPlayer - 25) / 45))); playExternalAudio('naiwaLaugh', laughVol, () => playNoiseBurst(1200, 0.08, 0.07), { singleton: true, cooldownMs: 12000 }); }
       }
 
       const prevMode = naiwaState.mode;
@@ -2903,7 +3485,7 @@
       const noiseThreshold = (difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68;
       const lureBlocked = naiwaState.mode === 'chase' && distToPlayer < 5.0;
 
-      const activeLure = lures.find(l => l.landed);
+      const activeLure = (isBloodMoon && bloodMoonStage >= 2) ? null : lures.find(l => l.landed);
       if (activeLure && !lureBlocked) {
         naiwaState.mode = 'lure';
         naiwaState.target.copy(activeLure.pos);
@@ -2931,7 +3513,7 @@
       if (prevMode !== 'chase' && naiwaState.mode === 'chase' && distToPlayer < detectRange + 4) {
         discoveredCount++;
         freezeTimer = 0.4;
-        playExternalAudio('naiwaRoar', 0.68, () => playNoiseBurst(95, 0.4, 0.18));
+        const roarVol = Math.max(0.14, Math.min(0.45, 0.45 * (1 - distToPlayer / 45))); playExternalAudio('naiwaRoar', roarVol, () => playNoiseBurst(95, 0.4, 0.18), { singleton: true, cooldownMs: 9000 });
         showSubtitle('它發現你了……', 2400, true);
       }
 
@@ -3043,17 +3625,32 @@
         gateHoldTimer = Math.max(0, gateHoldTimer - dt * 1.6);
       }
 
-      // 更新 HUD
-      document.getElementById('hud-nailong').textContent = `${rescuedCount} / ${TOTAL_NAILONG}`;
-      document.getElementById('hud-lure').textContent = String(lureCount);
-      document.getElementById('hud-stamina-txt').textContent = `${Math.round(player.stamina)}%`;
-      document.getElementById('hud-stamina-bar').style.width = `${player.stamina}%`;
-      document.getElementById('hud-battery-txt').textContent = `${Math.round(player.battery)}%`;
-      document.getElementById('hud-battery-bar').style.width = `${player.battery}%`;
-      document.getElementById('hud-noise-txt').textContent = `${Math.round(player.noise)}%`;
-      document.getElementById('hud-noise-bar').style.width = `${player.noise}%`;
-      document.getElementById('hud-posture').textContent = player.hidingIn ? '躲藏中' : (player.crouching ? '蹲下' : '站立');
-      document.getElementById('light-top-txt').textContent = `手電筒：${player.lightOn ? '開' : '關'}`;
+      // 更新 HUD（血色之月 Stage 2 逐步將文字異變為「快逃」「別回頭」「它來了」）
+      if (isBloodMoon && bloodMoonStage === 2) {
+        const bmElapsed = 15.0 - bloodMoonCountdown;
+        document.getElementById('hud-nailong').textContent = bmElapsed > 10 ? '快逃' : (bmElapsed > 4 && Math.random() < 0.35 ? '???' : `${rescuedCount} / ${TOTAL_NAILONG}`);
+        document.getElementById('hud-lure').textContent = bmElapsed > 8 ? '別回頭' : String(lureCount);
+        document.getElementById('hud-stamina-txt').textContent = bmElapsed > 5 ? (bmElapsed > 10 ? '耗盡' : '異常') : `${Math.round(player.stamina)}%`;
+        document.getElementById('hud-stamina-bar').style.width = `${player.stamina}%`;
+        document.getElementById('hud-battery-txt').textContent = bmElapsed > 9 ? '它來了' : `${Math.round(player.battery)}%`;
+        document.getElementById('hud-battery-bar').style.width = `${player.battery}%`;
+        document.getElementById('hud-noise-txt').textContent = bmElapsed > 6 ? '干擾' : `${Math.round(player.noise)}%`;
+        document.getElementById('hud-noise-bar').style.width = `${player.noise}%`;
+        document.getElementById('hud-posture').textContent = bmElapsed > 5 ? (bmElapsed > 10 ? '無處可逃' : '喘息') : (player.hidingIn ? '躲藏中' : (player.crouching ? '蹲下' : '站立'));
+        document.getElementById('hud-diff').textContent = bmElapsed > 7 ? '——' : (difficulty === 'nightmare' ? '惡夢' : (difficulty === 'hard' ? '困難' : (difficulty === 'normal' ? '一般' : '簡單')));
+        document.getElementById('light-top-txt').textContent = bmElapsed > 9 ? '關不掉了' : `手電筒：${player.lightOn ? '開' : '關'}`;
+      } else {
+        document.getElementById('hud-nailong').textContent = `${rescuedCount} / ${TOTAL_NAILONG}`;
+        document.getElementById('hud-lure').textContent = String(lureCount);
+        document.getElementById('hud-stamina-txt').textContent = `${Math.round(player.stamina)}%`;
+        document.getElementById('hud-stamina-bar').style.width = `${player.stamina}%`;
+        document.getElementById('hud-battery-txt').textContent = `${Math.round(player.battery)}%`;
+        document.getElementById('hud-battery-bar').style.width = `${player.battery}%`;
+        document.getElementById('hud-noise-txt').textContent = `${Math.round(player.noise)}%`;
+        document.getElementById('hud-noise-bar').style.width = `${player.noise}%`;
+        document.getElementById('hud-posture').textContent = player.hidingIn ? '躲藏中' : (player.crouching ? '蹲下' : '站立');
+        document.getElementById('light-top-txt').textContent = `手電筒：${player.lightOn ? '開' : '關'}`;
+      }
 
       // 同步按鈕亮燈狀態
       document.getElementById('btn-light').classList.toggle('btn-active-amber', player.lightOn);
@@ -3125,7 +3722,11 @@
           }
         }
         const batEl = document.getElementById('dist-battery');
-        if (nearestBat) {
+        if (isBloodMoon && bloodMoonStage === 2 && (15.0 - bloodMoonCountdown) > 7) {
+          batEl.textContent = '電池 --m';
+          const dtEl = document.getElementById('dist-target');
+          if (dtEl) dtEl.textContent = '奶龍 ??m';
+        } else if (nearestBat) {
           batEl.textContent = `電池 ${Math.round(bestBatD)}m`;
         } else {
           batEl.textContent = '電池 已全撿';
