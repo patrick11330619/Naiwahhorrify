@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
   <title>午夜濃霧：奶蛙夜行 × 奶龍救援 3D</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -11,7 +13,7 @@
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     canvas, #joystick-zone, .btn-game { touch-action: none; }
     #guide-overlay, #guide-overlay * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050807; font-family: 'Noto Sans TC', sans-serif; color: #e2e8f0; }
+    html, body { color-scheme: dark; forced-color-adjust: none; margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050807; font-family: 'Noto Sans TC', sans-serif; color: #e2e8f0; }
     .font-serif-title { font-family: 'Noto Serif TC', serif; letter-spacing: 0.08em; }
     .font-mono-num { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
     canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; }
@@ -24,22 +26,16 @@
       box-shadow: inset 0 0 90px 30px rgba(185, 28, 28, 0.88);
       transition: opacity 0.12s linear;
     }
-    /* 樹洞縫隙遮罩（不規則樹皮裂縫＋深色內壁） */
+    /* 樹洞內往外看的立體洞口遮罩（SVG 不規則樹皮＋內壁景深＋視差移動） */
     #hollow-mask {
-      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      position: fixed; inset: -10%; width: 120%; height: 120%;
+      pointer-events: none; opacity: 0;
       transition: opacity 0.35s ease; z-index: 15;
-      background:
-        radial-gradient(ellipse 34% 62% at 50% 50%, transparent 0%, rgba(8, 5, 3, 0.42) 56%, rgba(4, 2, 1, 0.96) 86%),
-        repeating-linear-gradient(92deg, rgba(28, 16, 9, 0.14) 0px, rgba(10, 6, 3, 0.22) 6px, rgba(0, 0, 0, 0.18) 12px);
-      clip-path: polygon(
-        0% 0%, 100% 0%, 100% 100%, 0% 100%,
-        0% 50%,
-        24% 48%, 27% 28%, 35% 15%, 48% 12%, 62% 16%, 72% 30%, 76% 52%,
-        71% 74%, 61% 86%, 47% 89%, 34% 84%, 26% 70%, 24% 50%
-      );
-      box-shadow: inset 0 0 110px 42px rgba(3, 2, 1, 0.96);
+      transform: translate(0px, 0px) scale(1.06);
+      will-change: transform, opacity;
     }
     #hollow-mask.active { opacity: 1; }
+    #hollow-mask svg { width: 100%; height: 100%; display: block; forced-color-adjust: none; }
     /* 動態恐怖短句提示 */
     #horror-subtitle {
       position: fixed; top: 38%; left: 50%; transform: translateX(-50%); max-width: 90vw; white-space: normal;
@@ -79,12 +75,82 @@
     .btn-active-red:active svg { color: #ffffff !important; stroke: #ffffff !important; }
     .btn-active-interact:active { background: #b45309 !important; border-color: #fcd34d !important; color: #ffffff !important; }
     .btn-active-interact:active svg { color: #ffffff !important; stroke: #ffffff !important; }
-    /* 新手提示按鈕發光 */
-    @keyframes btnPulseRing {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); border-color: #fde68a; }
-      50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.9); border-color: #ffffff; }
+    /* 緊急救援委託書（森林手電筒微光下的舊紙檔案） */
+    #dossier-overlay {
+      background: radial-gradient(circle at 50% 45%, rgba(16, 26, 24, 0.72) 0%, rgba(4, 7, 8, 0.94) 75%);
+      backdrop-filter: blur(2px);
     }
-    .btn-hint-glow { animation: btnPulseRing 1.1s infinite ease-in-out; }
+    .dossier-paper { color-scheme: light; forced-color-adjust: none;
+      background:
+        radial-gradient(ellipse at 18% 12%, rgba(120, 88, 42, 0.14) 0%, transparent 45%),
+        radial-gradient(ellipse at 85% 88%, rgba(72, 46, 18, 0.22) 0%, transparent 50%),
+        linear-gradient(155deg, #e7dac0 0%, #d9c69f 55%, #c5ae7d 100%);
+      color: #261b10;
+      border: 1px solid #7d6237;
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 240, 200, 0.08),
+        inset 0 0 58px rgba(74, 48, 16, 0.34);
+      transform: rotate(-0.6deg);
+      position: relative;
+    }
+    .dossier-paper::before {
+      content: '';
+      position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, transparent 48%, rgba(64, 44, 20, 0.08) 50%, transparent 52%);
+    }
+    .dossier-stamp {
+      border: 2.5px dashed rgba(138, 22, 22, 0.82);
+      color: rgba(138, 22, 22, 0.88);
+      transform: rotate(9deg);
+      letter-spacing: 0.18em;
+      background: rgba(138, 22, 22, 0.04);
+      border-radius: 999px;
+      width: 68px; height: 68px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1.05;
+      text-shadow: 0 0 1px rgba(138, 22, 22, 0.35);
+    }
+    .dossier-warn {
+      border-top: 1px dashed rgba(127, 29, 29, 0.45);
+      border-bottom: 1px dashed rgba(127, 29, 29, 0.45);
+      color: #5c1313;
+      background: rgba(127, 29, 29, 0.055);
+      font-family: 'Noto Serif TC', serif;
+    }
+    /* 全螢幕儀式感結算畫面 */
+    #end-overlay.win-bg {
+      background: radial-gradient(circle at 50% 35%, rgba(22, 78, 56, 0.55) 0%, rgba(6, 16, 14, 0.96) 72%);
+    }
+    #end-overlay.lose-bg {
+      background: radial-gradient(circle at 50% 35%, rgba(127, 29, 29, 0.5) 0%, rgba(10, 4, 4, 0.97) 72%);
+    }
+    @keyframes stampDrop {
+      0% { transform: scale(2.6) rotate(-18deg); opacity: 0; }
+      65% { transform: scale(0.92) rotate(-7deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-9deg); opacity: 0.95; }
+    }
+    .rank-stamp {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 78px; height: 78px;
+      border-radius: 50%;
+      border: 4px solid currentColor;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 2.35rem; font-weight: 900;
+      animation: stampDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      box-shadow: 0 0 28px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(0,0,0,0.3);
+    }
+    /* 成就解鎖彈出橫幅 */
+    #ach-toast {
+      position: fixed; top: 14px; left: 50%; transform: translate(-50%, -140%);
+      z-index: 60; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      opacity: 0; pointer-events: none;
+    }
+    #ach-toast.show { transform: translate(-50%, 0); opacity: 1; }
+    /* 成就清單捲動區 */
+    #ach-overlay, #ach-overlay * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+    #diff-overlay, #diff-overlay * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
+    #dossier-overlay, #dossier-overlay * { touch-action: pan-y !important; -webkit-overflow-scrolling: touch; }
     #joystick-zone {
       position: fixed; left: 18px; bottom: 22px; width: 124px; height: 124px;
       border-radius: 50%; z-index: 20;
@@ -107,8 +173,76 @@
 <body>
   <div id="vignette"></div>
   <div id="danger-flash"></div>
-  <div id="hollow-mask"></div>
+  <div id="hollow-mask">
+    <svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="hollowVignette" cx="50%" cy="50%" r="52%">
+          <stop offset="48%" stop-color="rgba(0,0,0,0)" />
+          <stop offset="72%" stop-color="rgba(16,9,5,0.68)" />
+          <stop offset="100%" stop-color="rgba(4,2,1,0.98)" />
+        </radialGradient>
+        <linearGradient id="barkLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#050302" />
+          <stop offset="68%" stop-color="#140c07" />
+          <stop offset="92%" stop-color="#26160c" />
+          <stop offset="100%" stop-color="#090503" />
+        </linearGradient>
+        <linearGradient id="barkRight" x1="100%" y1="0%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="#050302" />
+          <stop offset="68%" stop-color="#140c07" />
+          <stop offset="92%" stop-color="#24140b" />
+          <stop offset="100%" stop-color="#090503" />
+        </linearGradient>
+      </defs>
+      <!-- 四周內壁暗角 -->
+      <rect width="1000" height="1000" fill="url(#hollowVignette)" />
+      <!-- 完整洞口外牆（使用 evenodd 挖空中央不規則洞口） -->
+      <path fill="#0b0604" fill-rule="evenodd" d="
+        M 0 0 H 1000 V 1000 H 0 Z
+        M 488 158
+        C 545 148, 610 175, 646 232
+        C 668 268, 694 316, 688 378
+        C 684 422, 712 468, 704 522
+        C 696 580, 710 642, 682 706
+        C 656 765, 608 812, 542 828
+        C 476 844, 412 832, 358 788
+        C 312 750, 294 692, 304 624
+        C 312 568, 286 512, 298 456
+        C 308 408, 302 352, 326 298
+        C 356 232, 418 170, 488 158 Z" />
+      <!-- 左右樹皮紋理加強層 -->
+      <path fill="url(#barkLeft)" opacity="0.88" d="
+        M 0 0 H 488
+        C 418 170, 356 232, 326 298
+        C 302 352, 308 408, 298 456
+        C 286 512, 312 568, 304 624
+        C 294 692, 312 750, 358 788
+        C 412 832, 476 844, 542 828
+        L 542 1000 H 0 Z" />
+      <path fill="url(#barkRight)" opacity="0.88" d="
+        M 1000 0 H 488
+        C 545 148, 610 175, 646 232
+        C 668 268, 694 316, 688 378
+        C 684 422, 712 468, 704 522
+        C 696 580, 710 642, 682 706
+        C 656 765, 608 812, 542 828
+        L 542 1000 H 1000 Z" />
+      <!-- 洞口邊緣反光細線與木纖維裂縫 -->
+      <path fill="none" stroke="#3b2618" stroke-width="5" opacity="0.65" d="
+        M 488 158 C 545 148, 610 175, 646 232 C 668 268, 694 316, 688 378
+        C 684 422, 712 468, 704 522 C 696 580, 710 642, 682 706
+        C 656 765, 608 812, 542 828 C 476 844, 412 832, 358 788
+        C 312 750, 294 692, 304 624 C 312 568, 286 512, 298 456
+        C 308 408, 302 352, 326 298 C 356 232, 418 170, 488 158 Z" />
+      <!-- 洞口上方垂落細根與枯枝 -->
+      <path fill="none" stroke="#180e08" stroke-width="7" stroke-linecap="round" d="M 412 168 Q 422 214 405 248" />
+      <path fill="none" stroke="#1b1009" stroke-width="4" stroke-linecap="round" d="M 565 156 Q 554 202 572 232" />
+      <path fill="none" stroke="#140c07" stroke-width="5" stroke-linecap="round" d="M 322 396 Q 348 412 362 436" />
+      <path fill="none" stroke="#140c07" stroke-width="4" stroke-linecap="round" d="M 684 548 Q 656 562 642 588" />
+    </svg>
+  </div>
   <div id="horror-subtitle"></div>
+  <div id="ach-toast" class="glass px-4 py-2.5 rounded-sm border border-amber-400/70 bg-black/90 flex items-center gap-3 shadow-2xl"><div class="text-amber-300 text-lg">🏅</div><div class="text-left"><div class="font-mono-num text-[9px] tracking-[0.2em] text-amber-300/90">ACHIEVEMENT UNLOCKED</div><div id="ach-toast-title" class="text-xs font-bold text-slate-100"></div></div></div>
   <div id="crosshair"></div>
 
   <!-- 左上角狀態 HUD -->
@@ -141,8 +275,9 @@
     </div>
     <div>
       <div class="flex justify-between mb-1 text-slate-300"><span>噪音</span><span id="hud-noise-txt" class="font-mono-num">0%</span></div>
-      <div class="w-full h-1.5 bg-slate-900 border border-slate-700/80">
-        <div id="hud-noise-bar" class="h-full bg-rose-500/90 w-0"></div>
+      <div class="relative w-full h-1.5 bg-slate-900 border border-slate-700/80 overflow-hidden">
+        <div id="hud-noise-bar" class="h-full bg-rose-500/90 w-0 transition-all duration-75"></div>
+        <div id="hud-noise-threshold" class="absolute top-0 bottom-0 w-0.5 bg-amber-300/90 shadow-[0_0_4px_#fcd34d]" style="left: 68%;" title="噪音警戒線"></div>
       </div>
     </div>
     <div class="flex gap-1.5 pt-0.5 text-[10px]">
@@ -186,10 +321,19 @@
     </div>
   </div>
 
-  <!-- 中央互動提示 -->
+  <!-- 中央互動提示 & 電池裝填進度條 -->
   <div id="interact-hint" class="hidden fixed left-1/2 top-[58%] -translate-x-1/2 z-20 glass px-4 py-1.5 rounded-sm text-xs tracking-widest text-amber-200 pointer-events-none">
     互動
   </div>
+  <div id="battery-charge-wrap" class="hidden fixed left-1/2 top-[55%] -translate-x-1/2 z-25 pointer-events-none flex flex-col items-center gap-1.5">
+    <div class="text-[11px] tracking-widest text-sky-200 drop-shadow">正在裝填電池…</div>
+    <div class="w-36 h-2 bg-slate-900/90 border border-sky-400/70 rounded-sm overflow-hidden">
+      <div id="battery-charge-bar" class="h-full bg-sky-400 w-0"></div>
+    </div>
+  </div>
+  <!-- 強光僵直白閃 & 低體力缺氧暗角 -->
+  <div id="flash-stun-overlay" class="fixed inset-0 z-25 pointer-events-none bg-white opacity-0 transition-opacity duration-150"></div>
+  <div id="exhaust-vignette" class="fixed inset-0 z-10 pointer-events-none opacity-0 transition-opacity duration-200" style="box-shadow: inset 0 0 110px 45px rgba(15, 23, 42, 0.92);"></div>
 
   <!-- 左下虛擬搖桿 -->
   <div id="joystick-zone" class="hidden">
@@ -221,9 +365,36 @@
     </button>
   </div>
 
-  <!-- 主選單（無大框框，浮在 3D 森林畫面上） -->
-  <div id="menu-overlay" class="fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-6">
-    <div class="max-w-sm w-full text-center space-y-5">
+  <!-- 緊急救援委託書（進入網頁時顯示） -->
+  <div id="dossier-overlay" class="fixed inset-0 z-40 flex items-center justify-center p-4">
+    <div class="dossier-paper max-w-md w-full rounded-sm p-6 sm:p-7 space-y-4 overflow-y-auto max-h-[90vh]">
+      <div class="dossier-stamp absolute top-4 right-4 text-[9px] font-black font-mono-num pointer-events-none text-center">
+        <span>機密</span>
+        <span class="text-[8px] mt-0.5">FILE 05</span>
+      </div>
+      <div class="border-b border-[#6e542c]/55 pb-2.5 pr-20">
+        <div class="font-mono-num text-[10px] tracking-[0.22em] text-[#664b22]/85">午夜森林搜救處 // 案號 MF-05</div>
+        <h2 class="font-serif-title text-2xl font-black text-[#1d140b] mt-1 tracking-widest">緊急委託書</h2>
+      </div>
+      <div class="text-[13px] leading-[1.85] space-y-3 text-[#281c10]">
+        <p class="font-serif-title font-bold">致 搜救員：</p>
+        <p>午夜濃霧已封鎖北側森林，有 <span class="font-black underline decoration-[#8a1616] decoration-2 underline-offset-4">5 隻奶龍困在森林裡</span>，目前通訊全數中斷。請攜帶手電筒立即進入搜救，將牠們全數帶至北側鐵門撤離。</p>
+        <p class="dossier-warn px-3 py-2.5 text-xs leading-relaxed font-bold">
+          【附註】林間目擊一隻不明的黃色怪物，請務必小心。它對光線與腳步聲極為敏銳——若聽見心跳聲，立刻關燈、蹲下，並尋找發著微光的樹洞躲藏。
+        </p>
+        <p class="text-right font-serif-title text-xs text-[#4f3a1d] pt-1 tracking-wider">願你與牠們平安歸來。</p>
+      </div>
+      <div class="pt-2">
+        <button id="btn-accept-dossier" class="w-full py-3.5 text-xs sm:text-sm font-black tracking-[0.26em] bg-[#24170d]/95 text-[#efe2c2] border border-[#5c4324] hover:bg-[#362314] active:scale-[0.98] transition rounded-sm shadow-lg">
+          [ 撕下封條，進入大廳 ]
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主選單（遊戲大廳：3 大區塊） -->
+  <div id="menu-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/55 p-6">
+    <div class="max-w-sm w-full text-center space-y-6">
       <div class="space-y-2">
         <div class="font-mono-num text-[10px] tracking-[0.35em] text-amber-200/80">3D SURVIVAL HORROR</div>
         <h1 class="font-serif-title text-3xl sm:text-4xl font-black text-slate-100 drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)]">
@@ -231,19 +402,52 @@
         </h1>
         <p class="text-xs text-slate-400 tracking-wider pt-1">救出 5 隻奶龍，開啟北側出口逃生</p>
       </div>
-      <div class="grid grid-cols-1 gap-2">
-        <button data-diff="easy" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest border-emerald-400/70 text-emerald-200 bg-emerald-950/60">簡單模式（含箭頭＋距離）</button>
-        <button data-diff="normal" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">一般模式（僅顯示距離）</button>
-        <button data-diff="hard" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">困難模式（無指示器＋樹洞限制）</button>
-        <button data-diff="nightmare" class="diff-btn btn-game py-2 px-4 text-xs tracking-widest">惡夢模式（純機制極限壓迫）</button>
-      </div>
-      <div class="flex gap-2">
-        <button id="btn-guide" class="btn-game flex-1 py-3.5 text-xs tracking-[0.2em] border-slate-400/50 text-slate-200 bg-black/60 hover:bg-slate-900/70">
+      <div class="flex flex-col gap-3">
+        <button id="btn-open-diff" class="btn-game w-full py-3.5 text-sm tracking-[0.25em] border-amber-200/70 text-amber-100 bg-black/75 hover:bg-amber-950/50">
+          開始遊戲
+        </button>
+        <button id="btn-guide" class="btn-game w-full py-3 text-xs tracking-[0.22em] border-slate-400/50 text-slate-200 bg-black/65 hover:bg-slate-900/75">
           遊戲說明
         </button>
-        <button id="btn-start" class="btn-game flex-[1.6] py-3.5 text-sm tracking-[0.25em] border-amber-200/70 text-amber-100 bg-black/70 hover:bg-amber-950/50">
-          進入森林
+        <button id="btn-open-ach" class="btn-game w-full py-3 text-xs tracking-[0.22em] border-emerald-400/50 text-emerald-200 bg-black/65 hover:bg-emerald-950/45 flex items-center justify-center gap-2">
+          <span>成就</span>
+          <span id="menu-ach-count" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded-sm bg-emerald-950/80 border border-emerald-500/40 text-emerald-300">0 / 24</span>
         </button>
+      </div>
+      <button id="btn-reread-dossier" class="text-[11px] text-slate-400 underline underline-offset-4 hover:text-amber-200 tracking-wider">重新檢視委託書</button>
+    </div>
+  </div>
+
+  <!-- 難度選擇頁面 -->
+  <div id="diff-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/82 p-4">
+    <div class="glass rounded-sm p-5 sm:p-6 max-w-sm w-full space-y-4">
+      <div class="text-center border-b border-slate-700/80 pb-3">
+        <h2 class="font-serif-title text-xl font-black text-amber-200 tracking-widest">選擇難度</h2>
+        <p class="font-mono-num text-[10px] text-slate-400 mt-1">SELECT DIFFICULTY</p>
+      </div>
+      <div class="grid grid-cols-1 gap-2">
+        <button data-diff="easy" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest border-emerald-400/70 text-emerald-200 bg-emerald-950/60">簡單模式（含箭頭＋距離）</button>
+        <button data-diff="normal" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest">一般模式（僅顯示距離）</button>
+        <button data-diff="hard" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest">困難模式（無指示器＋樹洞限制）</button>
+        <button data-diff="nightmare" class="diff-btn btn-game py-2.5 px-4 text-xs tracking-widest">惡夢模式（純機制極限壓迫）</button>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="btn-diff-back" class="btn-game flex-1 py-3 text-xs tracking-widest">返回大廳</button>
+        <button id="btn-start" class="btn-game flex-[1.6] py-3 text-sm tracking-[0.22em] border-amber-200/70 text-amber-100 bg-amber-950/40">進入森林</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 成就系統頁面 -->
+  <div id="ach-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/88 p-4">
+    <div class="glass rounded-sm p-5 sm:p-6 max-w-md w-full max-h-[86vh] overflow-y-auto space-y-4">
+      <div class="text-center border-b border-slate-700/80 pb-3">
+        <h2 class="font-serif-title text-xl font-black text-emerald-300 tracking-widest">搜救成就檔案</h2>
+        <p id="ach-progress-txt" class="font-mono-num text-[10px] text-slate-400 mt-1">UNLOCKED: 0 / 24</p>
+      </div>
+      <div id="ach-list" class="space-y-2 text-left"></div>
+      <div class="pt-1">
+        <button id="btn-ach-close" class="btn-game w-full py-3 text-xs tracking-[0.2em] border-emerald-400/60 text-emerald-200">返回大廳</button>
       </div>
     </div>
   </div>
@@ -253,7 +457,7 @@
     <div class="glass rounded-sm p-5 sm:p-6 max-w-md w-full max-h-[88vh] overflow-y-auto space-y-4 text-left touch-pan-y">
       <div class="text-center border-b border-slate-700/80 pb-3">
         <h2 class="font-serif-title text-xl font-black text-amber-200 tracking-widest">遊戲說明與模式檔案</h2>
-        <p class="font-mono-num text-[10px] text-slate-400 mt-1">FIELD MANUAL // SURVIVAL GUIDE</p>
+        <p class="font-mono-num text-[10px] text-slate-400 mt-1">FIELD MANUAL // SURVIVAL GUIDE (v13)</p>
       </div>
 
       <!-- 3 點精簡破題 -->
@@ -274,7 +478,7 @@
 
       <section class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
         <h3 class="text-emerald-300 font-bold tracking-wider">一、逃脫目標</h3>
-        <p>森林裡散落著 <span class="font-mono-num text-emerald-200">5</span> 隻迷路的奶龍。走近奶龍並按下「互動」即可救出（每救出 1 隻會額外獲得 1 顆鞭炮誘餌，但同時也會引來奶蛙！）。救滿 5 隻後，北側的出口大門會亮起，前往大門即可成功逃脫。</p>
+        <p>森林裡散落著 <span class="font-mono-num text-emerald-200">5</span> 隻迷路的奶龍（15m 內會聽見微弱求救聲）。走近按下「互動」即可救出並吸引奶蛙趕來；救滿 5 隻後，北側出口大門會開啟，前往大門即可逃脫。</p>
       </section>
 
       <section class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
@@ -282,37 +486,41 @@
         <ul class="space-y-1 pl-4 list-disc text-slate-300/95">
           <li><span class="text-amber-200 font-bold">移動：</span>左下角虛擬搖桿（電腦版可用 <span class="font-mono-num">WASD</span> 或方向鍵）。</li>
           <li><span class="text-amber-200 font-bold">轉動視角：</span>滑動螢幕空白處（支援多點觸控，邊走邊轉視角）。</li>
-          <li><span class="text-amber-200 font-bold">開關（常亮琥珀色）：</span>開關手電筒。開啟時視野明亮，但會消耗電量並提高奶蛙的發現距離。</li>
-          <li><span class="text-amber-200 font-bold">蹲下（常亮青藍色）：</span>點擊切換，降低移動速度與噪音，更容易躲開奶蛙。</li>
-          <li><span class="text-amber-200 font-bold">衝刺（常亮翠綠色）：</span>點擊切換，加速逃跑，但會快速消耗體力並發出極大噪音。</li>
-          <li><span class="text-amber-200 font-bold">誘餌：</span>丟出立體鞭炮誘餌，最高優先權強制引開奶蛙。</li>
-          <li><span class="text-amber-200 font-bold">互動：</span>拯救奶龍、撿取發光電池，或進出發著藍光的樹洞躲藏。</li>
+          <li><span class="text-amber-200 font-bold">開關（琥珀色）：</span>開關手電筒。開啟會耗電、提高被發現距離，連續開啟過久還會<span class="text-amber-200">過熱閃爍</span>；抓準時機快閃強光可讓奶蛙短暫愣住。</li>
+          <li><span class="text-amber-200 font-bold">蹲下（青藍色）：</span>點擊切換，降低速度與噪音。</li>
+          <li><span class="text-amber-200 font-bold">衝刺（翠綠色）：</span>點擊切換，加速逃跑但消耗體力並發出極大噪音（踩到<span class="text-amber-200">枯葉區</span>噪音放大 1.5 倍）。</li>
+          <li><span class="text-amber-200 font-bold">誘餌：</span>丟出立體鞭炮誘餌強制引開奶蛙。</li>
+          <li><span class="text-amber-200 font-bold">互動：</span>拯救奶龍、裝填電池或進出藍光樹洞躲藏。</li>
         </ul>
       </section>
 
       <section class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
         <h3 class="text-emerald-300 font-bold tracking-wider">三、生存機制</h3>
         <ul class="space-y-1 pl-4 list-disc text-slate-300/95">
-          <li><span class="text-sky-300 font-bold">新手保護：</span>僅在你的<span class="text-amber-200">第一場遊戲前 15 秒</span>生效，奶蛙只會在遠處巡邏不會追擊。</li>
-          <li><span class="text-sky-300 font-bold">備用電池：</span>地圖隨機散落 3 顆發光電池，撿取後可<span class="text-sky-200">補滿電量至 100%</span>，但會瞬間發出 100% 噪音並直接引來奶蛙（除非場上有誘餌）。</li>
-          <li><span class="text-sky-300 font-bold">樹洞躲藏：</span>靠近地面有淡藍色光環的樹洞按下互動即可躲藏，自動關燈、噪音歸零並加速恢復體力。</li>
-          <li><span class="text-rose-300 font-bold">心跳與紅邊預警：</span>當奶蛙靠近至 <span class="font-mono-num">18m</span> 內時，會響起距離連動的心跳聲並伴隨螢幕邊緣紅光脈動，請立刻關燈、蹲下或躲避。</li>
+          <li><span class="text-sky-300 font-bold">新手保護：</span>僅在你的<span class="text-amber-200">第一場遊戲前 15 秒</span>生效，奶蛙只會在遠處巡邏。</li>
+          <li><span class="text-sky-300 font-bold">備用電池：</span>需停留 <span class="font-mono-num">1</span> 秒裝填才能補滿電量，但會瞬間發出 100% 噪音並引來奶蛙（簡單／一般 3 顆、困難 1 顆、惡夢 0 顆）。</li>
+          <li><span class="text-sky-300 font-bold">樹洞躲藏：</span>進洞後視角壓低、視野縮小並限制轉頭幅度（<span class="font-mono-num">±47°</span>），外界聲音會變悶；奶蛙靠近時畫面會微微震動。</li>
+          <li><span class="text-rose-300 font-bold">心跳與紅邊預警：</span>奶蛙靠近時（簡單／一般 <span class="font-mono-num">18m</span>、困難／惡夢 <span class="font-mono-num">12m</span>）響起心跳聲與紅邊脈動。</li>
         </ul>
       </section>
 
       <section class="space-y-2 text-xs text-slate-300 leading-relaxed">
-        <h3 class="text-emerald-300 font-bold tracking-wider">四、難度模式詳細說明</h3>
+        <h3 class="text-emerald-300 font-bold tracking-wider">四、四種難度模式說明</h3>
         <div class="border border-emerald-500/40 bg-emerald-950/25 p-2.5 rounded-sm space-y-1">
           <div class="text-emerald-300 font-bold">簡單模式（新手推薦）</div>
-          <p class="text-[11px] text-slate-300/90">顯示<span class="text-white">發光方向箭頭＋距離</span>（奶蛙、最近奶龍／出口、最近電池距離）。奶蛙基礎偵測距離較短（<span class="font-mono-num">15m</span>），移動速度最慢，適合熟悉地圖與機關。</p>
+          <p class="text-[11px] text-slate-300/90">顯示<span class="text-white">方向箭頭＋距離</span>。起始誘餌 1 顆、電池 3 顆。奶蛙偵測距離 <span class="font-mono-num">15m</span>、速度最慢。</p>
+        </div>
+        <div class="border border-sky-500/40 bg-sky-950/25 p-2.5 rounded-sm space-y-1">
+          <div class="text-sky-300 font-bold">一般模式（標準挑戰）</div>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">僅顯示距離、移除方向箭頭</span>。起始誘餌 1 顆、電池 3 顆。奶蛙偵測距離 <span class="font-mono-num">18m</span>、速度中等。</p>
         </div>
         <div class="border border-amber-500/40 bg-amber-950/20 p-2.5 rounded-sm space-y-1">
-          <div class="text-amber-300 font-bold">一般模式（標準挑戰）</div>
-          <p class="text-[11px] text-slate-300/90"><span class="text-white">移除方向箭頭，僅顯示距離</span>（奶蛙、奶龍／出口、電池）。你必須靠記憶、觀察地形與心跳聲判斷方位。奶蛙偵測距離（<span class="font-mono-num">18m</span>）與移動速度皆為中等。</p>
+          <div class="text-amber-300 font-bold">困難模式（進階壓迫）</div>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">隱藏所有指示器</span>、起始誘餌 0 顆、電池僅 1 顆且耗電加快。每個樹洞限躲 <span class="font-mono-num">2</span> 次；衝刺靠近奶龍會將牠嚇跑。救滿 5 隻時會顯示出口亮框 2 秒。</p>
         </div>
         <div class="border border-rose-500/40 bg-rose-950/25 p-2.5 rounded-sm space-y-1">
           <div class="text-rose-300 font-bold">惡夢模式（極限生存）</div>
-          <p class="text-[11px] text-slate-300/90"><span class="text-white">隱藏所有距離與方向指示器</span>，完全仰賴肉眼觀察、聲音與心跳預警。奶蛙基礎偵測距離最遠（<span class="font-mono-num">21m</span>）、追逐與巡邏速度最快，壓迫感最強。</p>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">無指示器、無電池、隱藏數值條</span>，且奶龍位置完全隨機。每個樹洞僅限躲 <span class="font-mono-num">1</span> 次，洞內開燈照奶蛙或遭查洞時亂動會被抓，奶蛙離開後還可能折返回馬槍；誘餌可能潮濕失效或被識破；會出現假哭聲與假心跳，最後需停留 <span class="font-mono-num">2</span> 秒拉開出口鐵門。</p>
         </div>
       </section>
 
@@ -344,14 +552,45 @@
     </div>
   </div>
 
-  <!-- 結算畫面 -->
-  <div id="end-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/85 p-4">
-    <div class="glass rounded-sm p-6 max-w-sm w-full text-center space-y-4">
-      <h2 id="end-title" class="font-serif-title text-2xl font-black text-slate-100">成功逃脫</h2>
-      <p id="end-desc" class="text-xs text-slate-300 tracking-wide leading-relaxed">你帶著 5 隻奶龍離開了午夜濃霧。</p>
-      <div class="flex gap-2">
-        <button id="btn-retry" class="btn-game flex-1 py-3 text-xs tracking-widest border-amber-300/70 text-amber-200">再玩一次</button>
-        <button id="btn-menu" class="btn-game flex-1 py-3 text-xs tracking-widest">主選單</button>
+  <!-- 全螢幕儀式感結算畫面 -->
+  <div id="end-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-5 sm:p-8 win-bg">
+    <div class="max-w-md w-full text-center space-y-5">
+      <div class="flex items-center justify-center gap-4">
+        <div class="text-left">
+          <div id="end-kicker" class="font-mono-num text-[10px] tracking-[0.28em] text-emerald-300/85">CASE CLOSED // ESCAPED</div>
+          <h2 id="end-title" class="font-serif-title text-3xl sm:text-4xl font-black text-slate-100 mt-1">成功逃脫</h2>
+        </div>
+        <div id="end-rank-stamp" class="rank-stamp text-amber-300 shrink-0">S</div>
+      </div>
+
+      <p id="end-desc" class="text-xs sm:text-sm text-slate-300 tracking-wide leading-relaxed">你帶著 5 隻奶龍離開了午夜濃霧。</p>
+
+      <div id="end-codename" class="inline-block px-3.5 py-1 rounded-sm border border-amber-400/45 bg-amber-950/35 text-amber-200 font-serif-title text-xs tracking-[0.2em]">
+        稱號：暗影潛行者
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 text-left">
+        <div class="glass p-3 rounded-sm border border-slate-700/80">
+          <div class="font-mono-num text-[9px] text-slate-400 tracking-widest">存活時間</div>
+          <div id="stat-time" class="font-mono-num text-xl font-bold text-slate-100 mt-0.5">00:00</div>
+        </div>
+        <div class="glass p-3 rounded-sm border border-slate-700/80">
+          <div class="font-mono-num text-[9px] text-slate-400 tracking-widest">救援奶龍</div>
+          <div id="stat-rescue" class="font-mono-num text-xl font-bold text-emerald-300 mt-0.5">0 / 5</div>
+        </div>
+        <div class="glass p-3 rounded-sm border border-slate-700/80">
+          <div class="font-mono-num text-[9px] text-slate-400 tracking-widest">被發現次數</div>
+          <div id="stat-found" class="font-mono-num text-xl font-bold text-rose-300 mt-0.5">0</div>
+        </div>
+        <div class="glass p-3 rounded-sm border border-slate-700/80">
+          <div class="font-mono-num text-[9px] text-slate-400 tracking-widest">使用誘餌</div>
+          <div id="stat-lure" class="font-mono-num text-xl font-bold text-amber-300 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 pt-1">
+        <button id="btn-retry" class="btn-game flex-1 py-3.5 text-xs tracking-[0.22em] border-amber-300/70 text-amber-200 bg-black/60 hover:bg-amber-950/50">再玩一次</button>
+        <button id="btn-menu" class="btn-game flex-1 py-3.5 text-xs tracking-[0.22em] bg-black/60 hover:bg-slate-900/80">返回大廳</button>
       </div>
     </div>
   </div>
@@ -434,6 +673,12 @@
     let earRingTimer = 0;
     let peekCheckTimer = 0;
     let isNaiwaPeeking = false;
+    let lastDeathCause = 'outside'; // 'outside' | 'hollow_peek' | 'hollow_light'
+    let peekCooldown = 0;
+    let hintedNoise = false;
+    let hintedFlashStun = false;
+    let hintedLeaf = false;
+    let leafStepCooldown = 0;
     let batteryChargeTimer = 0;
     let batteryChargingTarget = null;
     let nailongCryTimer = 6;
@@ -447,8 +692,96 @@
     let nailongFleeCooldown = 0;
     let naiwaLastPos = new THREE.Vector3();
     let naiwaStuckTimer = 0;
+    let chaseMemoryTimer = 0;
+    let lastSeenPos = new THREE.Vector3();
+    let flashStunCooldown = 0;
+    let flashStunCount = 0;
+    let flashStunImmuneTimer = 0;
+    let lightToggleDebounce = 0;
+    let sprintExhausted = false;
+    let noiseDecayTimer = 0;
+    let hollowLockTimer = 0;
+    let peekGraceTimer = 0;
+    let lightOverheatCooldown = 0;
 
     // 新手保護（僅第一場生效）與一次性按鍵提示
+    // 成就系統定義與進度
+    const ACHIEVEMENTS = [
+      { id: 'first_rescue', title: '初入迷霧', desc: '首次成功救出 1 隻奶龍' },
+      { id: 'escape_any', title: '全數生還', desc: '任意難度成功逃脫' },
+      { id: 'escape_normal', title: '霧中老手', desc: '通關「一般」難度' },
+      { id: 'escape_hard', title: '無懼黑夜', desc: '通關「困難」難度' },
+      { id: 'escape_nightmare', title: '午夜傳奇', desc: '通關「惡夢」難度' },
+      { id: 'light_gambler', title: '光之賭徒', desc: '單局開燈時間少於 10 秒並成功逃脫' },
+      { id: 'dark_walker', title: '盲人摸象', desc: '單局「完全不開燈（0 秒）」並成功逃脫' },
+      { id: 'ghost_stealth', title: '幽靈潛行', desc: '被奶蛙發現 0 次成功逃脫' },
+      { id: 'speedrun_180', title: '極速搜救', desc: '在 3 分鐘內成功逃脫' },
+      { id: 'speedrun_120', title: '疾風幻影', desc: '在 2 分鐘內成功逃脫' },
+      { id: 'no_lure', title: '純粹技巧', desc: '未使用任何誘餌並成功逃脫' },
+      { id: 'no_hollow', title: '無處可藏', desc: '整局完全不進入樹洞並成功逃脫' },
+      { id: 'no_crouch', title: '挺直腰桿', desc: '整局完全不蹲下並成功逃脫' },
+      { id: 'no_battery', title: '省電達人', desc: '不撿任何備用電池並成功逃脫' },
+      { id: 'flash_master', title: '閃光大師', desc: '快閃強光讓奶蛙僵直累計 3 次' },
+      { id: 'flash_god', title: '閃光彈魔人', desc: '快閃強光讓奶蛙僵直累計 10 次' },
+      { id: 'lure_artist', title: '誘餌藝術家', desc: '奶蛙距離 10m 內成功丟出誘餌' },
+      { id: 'lure_master', title: '爆破專家', desc: '累計丟出 10 次誘餌' },
+      { id: 'hold_breath', title: '屏息以待', desc: '在樹洞內躲過奶蛙繞圈並安全離開' },
+      { id: 'iron_nerves', title: '鋼鐵心臟', desc: '單局被發現至少 3 次仍成功逃脫' },
+      { id: 'close_call', title: '死裡逃生', desc: '奶蛙距離 4m 內衝刺甩開並逃脫' },
+      { id: 'low_battery', title: '電力告急', desc: '電量低於 5% 的狀態下成功逃脫' },
+      { id: 'gate_escape', title: '大門前的窒息', desc: '惡夢模式成功拉開鐵門逃脫' },
+      { id: 'veteran_10', title: '森林常客', desc: '累計救出 25 隻奶龍' }
+    ];
+    let unlockedAch = new Set(JSON.parse(localStorage.getItem('naiwa_achievements') || '[]'));
+    let flashStunTotal = parseInt(localStorage.getItem('naiwa_flash_stun_total') || '0', 10);
+    let totalLureThrown = parseInt(localStorage.getItem('naiwa_total_lures') || '0', 10);
+    let totalNailongRescued = parseInt(localStorage.getItem('naiwa_total_rescued') || '0', 10);
+    let usedHollowThisRun = false;
+    let usedCrouchThisRun = false;
+    let pickedBatteryThisRun = false;
+    let hadCloseCallThisRun = false;
+    let totalLightOnTime = 0;
+    let boundaryWarnCooldown = 0;
+    let achToastTimer = null;
+
+    function updateAchUI() {
+      const countEl = document.getElementById('menu-ach-count');
+      if (countEl) countEl.textContent = `${unlockedAch.size} / ${ACHIEVEMENTS.length}`;
+      const progEl = document.getElementById('ach-progress-txt');
+      if (progEl) progEl.textContent = `UNLOCKED: ${unlockedAch.size} / ${ACHIEVEMENTS.length}`;
+      const listEl = document.getElementById('ach-list');
+      if (!listEl) return;
+      listEl.innerHTML = ACHIEVEMENTS.map(a => {
+        const done = unlockedAch.has(a.id);
+        return `<div class="p-2.5 rounded-sm border ${done ? 'border-emerald-500/60 bg-emerald-950/35' : 'border-slate-700/70 bg-slate-900/50 opacity-75'} flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold ${done ? 'text-emerald-200' : 'text-slate-300'}">${done ? '✓ ' : '🔒 '}${a.title}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${a.desc}</div>
+          </div>
+          <span class="font-mono-num text-[9px] px-1.5 py-0.5 rounded-sm ${done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-slate-800 text-slate-400'}">${done ? '已解鎖' : '未達成'}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function unlockAchievement(id) {
+      if (unlockedAch.has(id)) return;
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      if (!ach) return;
+      unlockedAch.add(id);
+      localStorage.setItem('naiwa_achievements', JSON.stringify([...unlockedAch]));
+      updateAchUI();
+      const toast = document.getElementById('ach-toast');
+      const tEl = document.getElementById('ach-toast-title');
+      if (toast && tEl) {
+        tEl.textContent = ach.title;
+        toast.classList.add('show');
+        clearTimeout(achToastTimer);
+        achToastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+      }
+      playTone(880, 0.14, 'triangle', 0.12);
+      setTimeout(() => playTone(1174.66, 0.24, 'triangle', 0.14), 110);
+    }
+
     let rookieProtectionActive = false;
     let rookieGraceTimer = 0;
     let hintedInteract = false;
@@ -456,7 +789,7 @@
     let hintedSprint = false;
 
     const player = {
-      pos: new THREE.Vector3(0, 1.7, 36),
+      pos: new THREE.Vector3(0, 1.7, 26),
       yaw: 0,
       pitch: 0,
       stamina: 100,
@@ -501,14 +834,14 @@
           audioMaster = audioCtx.createGain();
           audioMaster.gain.value = 1.0;
           audioFilter.connect(audioMaster);
-          audioMaster.connect(audioFilter || audioCtx.destination);
+          audioMaster.connect(audioCtx.destination);
         }
       }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
     }
 
     function playTone(freq, dur, type = 'sine', vol = 0.15) {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -521,7 +854,7 @@
     }
 
     function playClickSound() {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -535,7 +868,7 @@
     }
 
     function playNoiseBurst(freq = 180, dur = 0.22, vol = 0.09) {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
       const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -554,7 +887,7 @@
     }
 
     function playHeartbeat(intensity) {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       [0, 0.14].forEach((delay, idx) => {
         const osc = audioCtx.createOscillator();
@@ -572,7 +905,7 @@
     }
 
     function playRescueSound() {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, i) => {
@@ -589,7 +922,7 @@
     }
 
     function playHollowSound(entering) {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -604,7 +937,7 @@
     }
 
     function playBatterySound() {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       [660, 990, 1320].forEach((freq, i) => {
         const osc = audioCtx.createOscillator();
@@ -619,7 +952,7 @@
     }
 
     function playLureSound() {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       playNoiseBurst(1600, 0.14, 0.12);
       playTone(420, 0.12, 'sawtooth', 0.12);
       setTimeout(() => playNoiseBurst(260, 0.28, 0.14), 110);
@@ -627,7 +960,7 @@
 
     let stepSoundTimer = 0;
     function playFootstepSound(isSprinting, isCrouching) {
-      if (!audioEnabled || !audioCtx) return;
+      if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const freq = isSprinting ? 190 : (isCrouching ? 110 : 145);
       const vol = isSprinting ? 0.08 : (isCrouching ? 0.025 : 0.045);
       playNoiseBurst(freq + Math.random() * 40, 0.08, vol);
@@ -635,21 +968,49 @@
 
     function playJumpscareScream() {
       if (!audioEnabled || !audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator();
-      const osc2 = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'sawtooth'; osc2.type = 'square';
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(1180, now + 0.18);
-      osc.frequency.exponentialRampToValueAtTime(180, now + 1.2);
-      osc2.frequency.setValueAtTime(310, now);
-      osc2.frequency.exponentialRampToValueAtTime(920, now + 0.25);
-      g.gain.setValueAtTime(0.28, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 1.28);
-      osc.connect(g); osc2.connect(g); g.connect(audioFilter || audioCtx.destination);
-      osc.start(now); osc2.start(now);
-      osc.stop(now + 1.3); osc2.stop(now + 1.3);
+      // 1. 重低音衝擊（Sub-bass drop）
+      const sub = audioCtx.createOscillator();
+      const subG = audioCtx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(125, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.85);
+      subG.gain.setValueAtTime(0.45, now);
+      subG.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      sub.connect(subG); subG.connect(audioMaster || audioCtx.destination);
+      sub.start(now); sub.stop(now + 0.95);
+
+      // 2. 不諧和刺耳尖叫（不通過樹洞悶音濾波，直接輸出主音量）
+      [410, 587, 932].forEach((baseF, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx === 0 ? 'sawtooth' : 'square';
+        osc.frequency.setValueAtTime(baseF, now);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 1.45, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 0.42, now + 1.15);
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+        osc.connect(g); g.connect(audioMaster || audioCtx.destination);
+        osc.start(now); osc.stop(now + 1.25);
+      });
+
+      // 3. 爆裂噪音嘶吼
+      const len = Math.floor(audioCtx.sampleRate * 0.65);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.4);
+      const nSrc = audioCtx.createBufferSource();
+      nSrc.buffer = buf;
+      const nFilter = audioCtx.createBiquadFilter();
+      nFilter.type = 'bandpass';
+      nFilter.frequency.setValueAtTime(1400, now);
+      nFilter.Q.value = 1.2;
+      const nG = audioCtx.createGain();
+      nG.gain.setValueAtTime(0.32, now);
+      nG.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      nSrc.connect(nFilter); nFilter.connect(nG); nG.connect(audioMaster || audioCtx.destination);
+      nSrc.start(now);
     }
 
     // === 奶蛙微笑貼圖 ===
@@ -935,11 +1296,25 @@
       // 枯葉區／淺水窪（踩上去噪音放大 1.5 倍）
       const leafCoords = [[-8, 28], [10, 18], [-18, 4], [6, -12], [-12, -26], [18, -10]];
       const leafMat = new THREE.MeshBasicMaterial({ color: 0x3b2f1d, transparent: true, opacity: 0.65, side: THREE.DoubleSide });
+      const flakeColors = [0x92400e, 0xb45309, 0x78350f, 0xd97706];
       leafCoords.forEach(([lx, lz]) => {
         const patch = new THREE.Mesh(new THREE.CircleGeometry(3.2, 16), leafMat);
         patch.rotation.x = -Math.PI / 2;
         patch.position.set(lx, 0.02, lz);
         scene.add(patch);
+        // 灑上較淺色的碎枯葉片，手電筒一照就能一眼辨識
+        for (let k = 0; k < 18; k++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.random() * 2.8;
+          const fMat = new THREE.MeshStandardMaterial({
+            color: flakeColors[k % flakeColors.length],
+            roughness: 0.72
+          });
+          const flake = new THREE.Mesh(new THREE.BoxGeometry(0.32 + Math.random() * 0.24, 0.03, 0.22 + Math.random() * 0.18), fMat);
+          flake.position.set(lx + Math.cos(ang) * rad, 0.035, lz + Math.sin(ang) * rad);
+          flake.rotation.y = Math.random() * Math.PI;
+          scene.add(flake);
+        }
         leafZones.push({ x: lx, z: lz, r: 3.2 });
       });
 
@@ -952,7 +1327,7 @@
         const r = 10 + Math.random() * (WORLD_RADIUS - 14);
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        if (Math.hypot(x - 0, z - 36) < 7 || Math.hypot(x - 0, z - 22) < 5.5 || Math.hypot(x, z - exitGatePos.z) < 8) continue;
+        if (Math.hypot(x - 0, z - 26) < 7 || Math.hypot(x - 0, z - 12) < 5.5 || Math.hypot(x, z - exitGatePos.z) < 8) continue;
         let tooCloseToTree = false;
         for (const existing of trees) {
           if (Math.hypot(x - existing.x, z - existing.z) < 3.8) { tooCloseToTree = true; break; }
@@ -1086,7 +1461,7 @@
       scene.background.setHex(0x060b0a);
       if (exitBeacon) exitBeacon.material.opacity = 0;
 
-      player.pos.set(0, 1.7, 36);
+      player.pos.set(0, 1.7, 26);
       player.yaw = 0; player.pitch = 0;
       player.stamina = 100; player.battery = 100; player.noise = 0;
       player.lightOn = true; player.crouching = false; player.sprinting = false;
@@ -1095,8 +1470,10 @@
       naiwaState.pos.set(-14, 0, -14);
       naiwaState.yaw = 0; naiwaState.mode = 'patrol';
       naiwaState.target.set(14, 0, 8);
+      naiwaGroup.visible = true;
       naiwaGroup.scale.set(1.18, 1.18, 1.18);
-      naiwaGroup.rotation.z = 0;
+      naiwaGroup.rotation.set(0, 0, 0);
+      flashlight.color.setRGB(1, 0.96, 0.84);
 
       rescuedCount = 0;
       lureCount = (difficulty === 'hard' || difficulty === 'nightmare') ? 0 : 1;
@@ -1112,6 +1489,12 @@
       discoveredCount = 0;
       lureUsedCount = 0;
       survivalTime = 0;
+      totalLightOnTime = 0;
+      usedHollowThisRun = false;
+      usedCrouchThisRun = false;
+      pickedBatteryThisRun = false;
+      hadCloseCallThisRun = false;
+      boundaryWarnCooldown = 0;
       freezeTimer = 0;
       lastBreathSound = 0;
       flashlightFlickerDelay = 0;
@@ -1142,6 +1525,13 @@
       earRingTimer = 0;
       peekCheckTimer = 0;
       isNaiwaPeeking = false;
+      lastDeathCause = 'outside';
+      peekCooldown = 0;
+      leafStepCooldown = 0;
+      hintedNoise = false;
+      hintedFlashStun = false;
+      hintedLeaf = false;
+      hintedHeartbeat = false;
       batteryChargeTimer = 0;
       batteryChargingTarget = null;
       nailongCryTimer = 6;
@@ -1155,6 +1545,17 @@
       nailongFleeCooldown = 0;
       naiwaLastPos.copy(naiwaState.pos);
       naiwaStuckTimer = 0;
+      chaseMemoryTimer = 0;
+      flashStunCooldown = 0;
+      flashStunCount = 0;
+      flashStunImmuneTimer = 0;
+      lightToggleDebounce = 0;
+      lastLightToggleTime = 0;
+      sprintExhausted = false;
+      noiseDecayTimer = 0;
+      hollowLockTimer = 0;
+      peekGraceTimer = 0;
+      lightOverheatCooldown = 0;
 
       // 判斷是否為第一場遊戲（僅第一場開啟 15 秒新手保護期）
       const firstMatchDone = localStorage.getItem('naiwa_first_match_done');
@@ -1172,16 +1573,13 @@
         rookieGraceTimer = 0;
       }
 
-      document.getElementById('btn-interact').classList.remove('btn-hint-glow');
-      document.getElementById('btn-light').classList.remove('btn-hint-glow');
-      document.getElementById('btn-crouch').classList.remove('btn-hint-glow');
       document.getElementById('danger-flash').style.opacity = '0';
       document.getElementById('hollow-mask').classList.remove('active');
       document.getElementById('horror-subtitle').classList.remove('show');
 
       // 第一隻奶龍放在起點正前方 [0, 22]，讓玩家一進場就看得到目標
       const candidateSpots = [
-        [0, 22], [-24, 10], [22, 6], [-18, -28], [16, -30],
+        [0, 12], [-24, 10], [22, 6], [-18, -28], [16, -30],
         [-30, -6], [28, -14], [-10, -34], [12, 24], [-28, 22],
         [32, 16], [-14, 12], [8, -18], [-22, -10], [24, -26], [0, -24]
       ];
@@ -1207,6 +1605,8 @@
 
       const diffLabel = difficulty === 'nightmare' ? '惡夢' : (difficulty === 'hard' ? '困難' : (difficulty === 'normal' ? '一般' : '簡單'));
       document.getElementById('hud-diff').textContent = diffLabel;
+      const noiseThEl = document.getElementById('hud-noise-threshold');
+      if (noiseThEl) noiseThEl.style.left = (difficulty === 'hard' || difficulty === 'nightmare') ? '45%' : '68%';
       const hudBars = ['hud-stamina-bar', 'hud-battery-bar', 'hud-noise-bar'];
       hudBars.forEach(id => {
         const el = document.getElementById(id);
@@ -1226,6 +1626,36 @@
       }
     }
 
+    function resetMenuView() {
+      if (naiwaGroup) {
+        naiwaGroup.visible = false;
+        naiwaGroup.position.set(-28, 0, -28);
+        naiwaGroup.rotation.set(0, 0, 0);
+        naiwaGroup.scale.set(1.18, 1.18, 1.18);
+      }
+      if (ambientLight) ambientLight.intensity = 0.65;
+      if (hemiLight) hemiLight.intensity = 0.58;
+      if (scene && scene.fog) {
+        scene.fog.color.setHex(0x0b1514);
+        scene.fog.density = 0.024;
+      }
+      if (scene) scene.background.setHex(0x0b1514);
+      if (flashlight) {
+        flashlight.intensity = 2.6;
+        flashlight.distance = 58;
+        flashlight.color.setHex(0xdceeff);
+      }
+      if (camera) {
+        camera.fov = 68;
+        camera.updateProjectionMatrix();
+        camera.position.set(0, 4.2, 22);
+        camera.lookAt(0, 2.2, -12);
+      }
+      document.getElementById('danger-flash').style.opacity = '0';
+      document.getElementById('hollow-mask').classList.remove('active');
+      document.getElementById('horror-subtitle').classList.remove('show');
+    }
+
     function showPlayingUI(show) {
       ['hud-left', 'hud-right', 'joystick-zone', 'controls-right'].forEach((id) => {
         document.getElementById(id).classList.toggle('hidden', !show);
@@ -1238,6 +1668,24 @@
     }
 
     function endGame(win) {
+      if (win) {
+        unlockAchievement('escape_any');
+        if (difficulty === 'normal') unlockAchievement('escape_normal');
+        if (difficulty === 'hard') unlockAchievement('escape_hard');
+        if (difficulty === 'nightmare') { unlockAchievement('escape_nightmare'); unlockAchievement('gate_escape'); }
+        if (totalLightOnTime < 10) unlockAchievement('light_gambler');
+        if (discoveredCount === 0) unlockAchievement('ghost_stealth');
+        if (player.battery < 5) unlockAchievement('low_battery');
+        if (totalLightOnTime === 0) unlockAchievement('dark_walker');
+        if (survivalTime <= 180) unlockAchievement('speedrun_180');
+        if (survivalTime <= 120) unlockAchievement('speedrun_120');
+        if (lureUsedCount === 0) unlockAchievement('no_lure');
+        if (!usedHollowThisRun) unlockAchievement('no_hollow');
+        if (!usedCrouchThisRun) unlockAchievement('no_crouch');
+        if (!pickedBatteryThisRun) unlockAchievement('no_battery');
+        if (discoveredCount >= 3) unlockAchievement('iron_nerves');
+        if (hadCloseCallThisRun) unlockAchievement('close_call');
+      }
       exitUnlocked = false;
       gameState = 'ended';
       endScreenLockUntil = performance.now() + 800;
@@ -1246,11 +1694,48 @@
       const mins = String(Math.floor(survivalTime / 60)).padStart(2, '0');
       const secs = String(Math.floor(survivalTime % 60)).padStart(2, '0');
       const statsText = `存活時間 ${mins}:${secs} ｜ 使用誘餌 ${lureUsedCount} 次 ｜ 被發現 ${discoveredCount} 次`;
-      document.getElementById('end-title').textContent = win ? '🎉 成功逃脫！' : '💀 你被奶蛙抓住了';
-      document.getElementById('end-desc').innerHTML = (win
-        ? `你成功救出 ${TOTAL_NAILONG} 隻奶龍並逃離了午夜濃霧。`
-        : `你救出了 ${rescuedCount} / ${TOTAL_NAILONG} 隻奶龍，再挑戰一次吧！`) + `<br/><span class="font-mono-num text-[10px] text-slate-400 mt-2 inline-block">${statsText}</span>`;
-      document.getElementById('end-overlay').classList.remove('hidden');
+      const overlay = document.getElementById('end-overlay');
+      overlay.classList.toggle('win-bg', win);
+      overlay.classList.toggle('lose-bg', !win);
+      document.getElementById('end-kicker').textContent = win ? 'CASE CLOSED // ESCAPED' : 'SIGNAL LOST // MISSING';
+      document.getElementById('end-kicker').className = `font-mono-num text-[10px] tracking-[0.28em] ${win ? 'text-emerald-300/85' : 'text-rose-400/90'}`;
+      document.getElementById('end-title').textContent = win ? '成功逃脫' : '行動失敗';
+      const loseMessages = {
+        hollow_peek: '你不該轉頭的——它一直就在洞口外等著你。',
+        hollow_light: '微弱的光線出賣了你。木屑飛濺的瞬間，黑暗吞沒了樹洞。',
+        outside: [
+          '通訊中斷。最後傳回的畫面，只有一雙微笑的綠眼睛。',
+          '搜救員失聯。濃霧裡傳來輕微的腳步聲，再也沒有回應。',
+          '它找到你了。而且它看起來很開心。',
+          '它沒有讓你走出這片森林。你的手電筒仍在枯葉上微弱閃爍。'
+        ][Math.floor(Math.random() * 4)]
+      };
+      document.getElementById('end-desc').textContent = win
+        ? `你成功救出全部 ${TOTAL_NAILONG} 隻奶龍並逃離了午夜濃霧。`
+        : `${loseMessages[lastDeathCause] || loseMessages.outside} 本次救出 ${rescuedCount} / ${TOTAL_NAILONG} 隻奶龍。`;
+
+      let rank = 'C', rankColor = 'text-slate-300', codename = '迷霧倖存者';
+      if (!win) {
+        rank = 'F'; rankColor = 'text-rose-400'; codename = rescuedCount >= 3 ? '功虧一簣' : '夜行迷途者';
+      } else if (discoveredCount === 0 || difficulty === 'nightmare') {
+        rank = 'S'; rankColor = 'text-amber-300'; codename = discoveredCount === 0 ? '幽靈潛行者' : '午夜傳奇';
+      } else if (discoveredCount <= 2 || difficulty === 'hard') {
+        rank = 'A'; rankColor = 'text-emerald-300'; codename = lureUsedCount >= 2 ? '誘餌大師' : '冷靜搜救員';
+      } else {
+        rank = 'B'; rankColor = 'text-sky-300'; codename = '濃霧破局者';
+      }
+      const stampEl = document.getElementById('end-rank-stamp');
+      stampEl.textContent = rank;
+      stampEl.className = `rank-stamp ${rankColor} shrink-0`;
+      stampEl.style.animation = 'none';
+      void stampEl.offsetWidth;
+      stampEl.style.animation = '';
+      document.getElementById('end-codename').textContent = `本場稱號：${codename}`;
+      document.getElementById('stat-time').textContent = `${mins}:${secs}`;
+      document.getElementById('stat-rescue').textContent = `${rescuedCount} / ${TOTAL_NAILONG}`;
+      document.getElementById('stat-found').textContent = String(discoveredCount);
+      document.getElementById('stat-lure').textContent = String(lureUsedCount);
+      overlay.classList.remove('hidden');
     }
 
     // === 指示器角度計算 ===
@@ -1347,25 +1832,65 @@
 
     function toggleLight() {
       ensureAudio();
-      document.getElementById('btn-light').classList.remove('btn-hint-glow');
       if (player.hidingIn && difficulty !== 'hard' && difficulty !== 'nightmare') {
         showSubtitle('躲藏時無法開啟手電筒', 1800, false);
         return;
       }
       if (player.battery <= 0) { player.lightOn = false; return; }
+      if (!player.lightOn && lightOverheatCooldown > 0) {
+        showSubtitle('手電筒過熱冷卻中……', 1200, true);
+        return;
+      }
       player.lightOn = !player.lightOn;
       if (player.lightOn) {
         flashlightFlickerDelay = 0.12;
         const tNow = performance.now();
-        if (tNow - lastLightToggleTime < 450 && difficulty !== 'nightmare' && !player.hidingIn) {
+        if (tNow - lastLightToggleTime < 450 && difficulty !== 'nightmare' && !player.hidingIn && player.battery >= 10) {
           const toN = new THREE.Vector3(naiwaState.pos.x - player.pos.x, 0, naiwaState.pos.z - player.pos.z);
           const dN = toN.length();
-          if (dN > 6 && dN < 18) {
+          if (dN > 5 && dN < 18) {
             toN.normalize();
             const lXZ = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
             if (lXZ.dot(toN) > 0.72) {
-              naiwaStunTimer = 1.1;
+              if (naiwaStunTimer > 0) {
+                showSubtitle('奶蛙已經處於僵直狀態', 900, false);
+              } else if (flashStunImmuneTimer > 0) {
+                showSubtitle(`奶蛙已適應強光，免疫中（${flashStunImmuneTimer.toFixed(1)}s）`, 1100, true);
+              } else if (flashStunCooldown > 0) {
+                showSubtitle(`強光冷卻中（${flashStunCooldown.toFixed(1)}s）`, 1000, false);
+              } else {
+                flashStunCount++;
+                player.battery = Math.max(0, player.battery - 12);
+                if (flashStunCount === 1) {
+                  naiwaStunTimer = 1.8;
+                  flashStunCooldown = 18.0;
+                  showSubtitle('強光讓奶蛙短暫愣住了！（耗電 12%）', 1400, false);
+                } else if (flashStunCount === 2) {
+                  naiwaStunTimer = 0.9;
+                  flashStunCooldown = 22.0;
+                  showSubtitle('奶蛙對強光產生抗性，僵直時間縮短！', 1500, true);
+                } else {
+                  naiwaStunTimer = 0;
+                  flashStunImmuneTimer = 25.0;
+                  flashStunCooldown = 25.0;
+                  showSubtitle('奶蛙已完全適應強光，快閃無效！', 1600, true);
+                }
+              // 被閃到時往後退一小步
+              naiwaState.pos.x += toN.x * 1.1;
+              naiwaState.pos.z += toN.z * 1.1;
+              resolveTreeCollision(naiwaState.pos, 0.72, false);
+              flashStunTotal++;
+              localStorage.setItem('naiwa_flash_stun_total', String(flashStunTotal));
+              if (flashStunTotal >= 3) unlockAchievement('flash_master');
+              if (flashStunTotal >= 10) unlockAchievement('flash_god');
+              const fOverlay = document.getElementById('flash-stun-overlay');
+              if (fOverlay) {
+                fOverlay.style.opacity = '0.65';
+                setTimeout(() => { fOverlay.style.opacity = '0'; }, 120);
+              }
+              playNoiseBurst(3200, 0.08, 0.14);
               showSubtitle('強光讓奶蛙短暫愣住了！', 1400, false);
+              }
             }
           }
         }
@@ -1379,11 +1904,16 @@
       if (gameState !== 'playing' || lureCount <= 0) return;
       lureCount--;
       lureUsedCount++;
+      totalLureThrown++;
+      localStorage.setItem('naiwa_total_lures', String(totalLureThrown));
+      if (totalLureThrown >= 10) unlockAchievement('lure_master');
+      if (Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z) <= 10) unlockAchievement('lure_artist');
       const dir = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-      const pos = player.pos.clone().addScaledVector(dir, 5.5);
-      pos.y = 0;
+      const startPos = new THREE.Vector3(player.pos.x, 1.35, player.pos.z).addScaledVector(dir, 0.7);
+      const throwSpeed = 9.5 + Math.max(0, Math.min(4.5, (player.pitch + 0.2) * 6.0));
+      const vel = new THREE.Vector3(dir.x * throwSpeed, 4.8 + Math.max(0, player.pitch * 3.5), dir.z * throwSpeed);
       const mesh = buildLureMesh();
-      mesh.position.copy(pos);
+      mesh.position.copy(startPos);
       scene.add(mesh);
       if (difficulty === 'nightmare') {
         if (Math.random() < 0.25) {
@@ -1392,31 +1922,18 @@
           scene.remove(mesh);
           return;
         }
-        if (lastLurePos && lastLurePos.distanceTo(pos) < 12) {
-          lureIgnoreCount++;
-          if (lureIgnoreCount >= 1) {
-            showSubtitle('它識破了誘餌，正朝你走來！', 2200, true);
-            naiwaState.mode = 'chase';
-            naiwaState.target.copy(player.pos);
-            scene.remove(mesh);
-            return;
-          }
-        } else {
-          lureIgnoreCount = 0;
-        }
-        lastLurePos = pos.clone();
-        lures.push({ mesh, pos, life: 3.5 });
+        lures.push({ mesh, pos: startPos, vel, landed: false, life: 3.5, isNightmare: true });
       } else {
-        lures.push({ mesh, pos, life: 9.0 });
+        lures.push({ mesh, pos: startPos, vel, landed: false, life: 9.0, isNightmare: false });
       }
-      playLureSound();
+      playNoiseBurst(380, 0.12, 0.05); // 丟出破空聲
     }
 
     function handleInteract() {
       ensureAudio();
-      document.getElementById('btn-interact').classList.remove('btn-hint-glow');
       if (gameState !== 'playing') return;
       if (player.hidingIn) {
+        if (hollowLockTimer > 0) return;
         player.hidingIn = null;
         hidingTimer = 0;
         naiwaFleeTriggered = false;
@@ -1434,6 +1951,10 @@
           if (n.mesh.parent) n.mesh.parent.remove(n.mesh);
           scene.remove(n.mesh);
           rescuedCount++;
+          unlockAchievement('first_rescue');
+          totalNailongRescued++;
+          localStorage.setItem('naiwa_total_rescued', String(totalNailongRescued));
+          if (totalNailongRescued >= 25) unlockAchievement('veteran_10');
           if (difficulty === 'nightmare') {
             if (Math.random() < 0.5) lureCount++;
             naiwaSpeedMult += 0.05;
@@ -1506,8 +2027,28 @@
             hollowUses.set(h, used + 1);
           }
           player.hidingIn = h;
-          hollowBaseYaw = player.yaw;
+          usedHollowThisRun = true;
+          // 自動將鏡頭面向森林空曠處（背離樹幹中心，朝向樹洞出口方向）
+          const outAngle = Math.atan2(-h.pos.x, -h.pos.z);
+          player.yaw = outAngle;
+          hollowBaseYaw = outAngle;
+          player.pitch = 0;
+          // 把相機推到視線前方外緣（減號），讓玩家背靠樹幹、面向森林空曠處
+          player.pos.set(
+            h.pos.x - Math.sin(outAngle) * 1.55,
+            player.pos.y,
+            h.pos.z - Math.cos(outAngle) * 1.55
+          );
+          player.sprinting = false; // 進洞自動取消衝刺
           hollowShineTimer = 0;
+          hollowLockTimer = 0.8; // 避免誤觸秒進秒出
+          const dNaiwa = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
+          if ((difficulty === 'hard' || difficulty === 'nightmare') && naiwaState.mode === 'chase' && dNaiwa < 8.5) {
+            isNaiwaPeeking = true;
+            peekCheckTimer = 0;
+            peekGraceTimer = difficulty === 'nightmare' ? 0.0 : 0.25;
+            showSubtitle('它看見你鑽進樹洞了！', 1800, true);
+          }
           player.lightOn = false;
           hidingTimer = 0;
           naiwaFleeTriggered = false;
@@ -1532,8 +2073,8 @@
     bindTap('btn-interact', handleInteract);
     bindTap('btn-crouch', () => {
       ensureAudio();
-      document.getElementById('btn-crouch').classList.remove('btn-hint-glow');
       player.crouching = !player.crouching;
+      if (player.crouching) usedCrouchThisRun = true;
     });
     bindTap('btn-sprint', () => {
       ensureAudio();
@@ -1544,7 +2085,11 @@
       }
     });
     bindTap('btn-audio-top', () => {
+      ensureAudio();
       audioEnabled = !audioEnabled;
+      if (audioMaster && audioCtx) {
+        audioMaster.gain.setTargetAtTime(audioEnabled ? 1.0 : 0.0, audioCtx.currentTime, 0.02);
+      }
       document.getElementById('audio-top-txt').textContent = `音效：${audioEnabled ? '開' : '關'}`;
     });
     bindTap('btn-pause', () => {
@@ -1559,6 +2104,7 @@
     bindTap('btn-quit', () => {
       document.getElementById('pause-overlay').classList.add('hidden');
       showPlayingUI(false);
+      resetMenuView();
       document.getElementById('menu-overlay').classList.remove('hidden');
       gameState = 'menu';
     });
@@ -1573,9 +2119,39 @@
       });
     });
 
-    document.getElementById('btn-start').addEventListener('click', () => {
+    document.getElementById('btn-accept-dossier').addEventListener('click', () => {
+      ensureAudio();
+      playNoiseBurst(120, 0.25, 0.14);
+      document.getElementById('dossier-overlay').classList.add('hidden');
+      document.getElementById('menu-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-reread-dossier').addEventListener('click', () => {
       ensureAudio();
       document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('dossier-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-open-diff').addEventListener('click', () => {
+      ensureAudio();
+      document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('diff-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-diff-back').addEventListener('click', () => {
+      document.getElementById('diff-overlay').classList.add('hidden');
+      document.getElementById('menu-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-open-ach').addEventListener('click', () => {
+      ensureAudio();
+      updateAchUI();
+      document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('ach-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-ach-close').addEventListener('click', () => {
+      document.getElementById('ach-overlay').classList.add('hidden');
+      document.getElementById('menu-overlay').classList.remove('hidden');
+    });
+    document.getElementById('btn-start').addEventListener('click', () => {
+      ensureAudio();
+      document.getElementById('diff-overlay').classList.add('hidden');
       document.getElementById('story-overlay').classList.remove('hidden');
       gameState = 'story';
     });
@@ -1606,6 +2182,7 @@
     document.getElementById('btn-menu').addEventListener('click', () => {
       if (performance.now() < endScreenLockUntil) return;
       document.getElementById('end-overlay').classList.add('hidden');
+      resetMenuView();
       document.getElementById('menu-overlay').classList.remove('hidden');
       gameState = 'menu';
     });
@@ -1623,21 +2200,24 @@
       }
 
       if (gameState === 'jumpscare') {
+        document.getElementById('hollow-mask').classList.remove('active');
+        hollowEnterAnim = 0;
         jumpscareTimer -= dt;
         const dir = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         naiwaGroup.position.set(
-          player.pos.x + dir.x * 2.15 + (Math.random() - 0.5) * 0.14,
-          player.pos.y - 3.55 + (Math.random() - 0.5) * 0.12,
-          player.pos.z + dir.z * 2.15
+          player.pos.x + dir.x * 2.55 + (Math.random() - 0.5) * 0.08,
+          player.pos.y - 3.35 + (Math.random() - 0.5) * 0.08,
+          player.pos.z + dir.z * 2.55
         );
-        naiwaGroup.rotation.y = player.yaw;
-        naiwaGroup.rotation.z = 0;
+        naiwaGroup.rotation.set(0, player.yaw, 0);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(0, player.yaw, 0);
         flashlight.intensity = 5.5;
         flashlight.position.copy(camera.position);
         flashlightTarget.position.copy(naiwaGroup.position).add(new THREE.Vector3(0, 3.0, 0));
         camera.position.set(
-          player.pos.x + (Math.random() - 0.5) * 0.16,
-          player.pos.y + (Math.random() - 0.5) * 0.16,
+          player.pos.x + (Math.random() - 0.5) * 0.10,
+          player.pos.y + (Math.random() - 0.5) * 0.10,
           player.pos.z
         );
         renderer.render(scene, camera);
@@ -1646,6 +2226,13 @@
       }
 
       if (gameState !== 'playing') {
+        if (gameState === 'menu' || gameState === 'story') {
+          const t = now * 0.00022;
+          camera.position.set(Math.sin(t) * 6.5, 4.0 + Math.sin(t * 1.3) * 0.25, 22 + Math.cos(t) * 1.5);
+          camera.lookAt(Math.sin(t * 0.8) * 3, 2.2, -12);
+          flashlight.position.copy(camera.position);
+          flashlightTarget.position.set(Math.sin(t * 0.8) * 6, 2.0, -10);
+        }
         renderer.render(scene, camera);
         return;
       }
@@ -1668,6 +2255,15 @@
       if (naiwaStunTimer > 0) naiwaStunTimer -= dt;
       if (nailongFleeCooldown > 0) nailongFleeCooldown -= dt;
       if (tiltDistortTimer > 0) tiltDistortTimer -= dt;
+      if (flashStunCooldown > 0) flashStunCooldown -= dt;
+      if (flashStunImmuneTimer > 0) flashStunImmuneTimer -= dt;
+      if (lightToggleDebounce > 0) lightToggleDebounce -= dt;
+      if (hollowLockTimer > 0) hollowLockTimer -= dt;
+      if (peekGraceTimer > 0) peekGraceTimer -= dt;
+      if (peekCooldown > 0) peekCooldown -= dt;
+      if (leafStepCooldown > 0) leafStepCooldown -= dt;
+      if (lightOverheatCooldown > 0) lightOverheatCooldown -= dt;
+      if (noiseDecayTimer > 0) noiseDecayTimer -= dt;
 
 
 
@@ -1678,23 +2274,39 @@
           returnAmbushPending = false;
           if (returnAmbushHollow) {
             naiwaState.mode = 'chase';
-            naiwaState.target.copy(returnAmbushHollow.pos);
+            if (player.hidingIn === returnAmbushHollow) {
+              hollowPatrolMode = true;
+              naiwaFleeTriggered = false;
+              hollowPatrolCount = Math.max(0, hollowPatrolCount - 2);
+            } else {
+              naiwaState.target.copy(returnAmbushHollow.pos);
+            }
             showSubtitle('等等……它安靜地折返了！', 2000, true);
           }
         }
       }
 
       // 電池裝填讀條（1 秒）
+      const batWrapEl = document.getElementById('battery-charge-wrap');
+      const batBarEl = document.getElementById('battery-charge-bar');
       if (batteryChargingTarget) {
-        if (player.pos.distanceTo(batteryChargingTarget.pos) > 4.6) {
+        if (player.pos.distanceTo(batteryChargingTarget.pos) > 4.6 || player.sprinting) {
           batteryChargingTarget = null;
           batteryChargeTimer = 0;
+          if (batWrapEl) batWrapEl.classList.add('hidden');
+          showSubtitle('移動過快，電池裝填已中斷', 1200, false);
         } else {
           batteryChargeTimer -= dt;
+          if (batWrapEl && batBarEl) {
+            batWrapEl.classList.remove('hidden');
+            batBarEl.style.width = `${Math.min(100, Math.max(0, (1 - batteryChargeTimer) * 100))}%`;
+          }
           if (batteryChargeTimer <= 0) {
             const b = batteryChargingTarget;
             batteryChargingTarget = null;
+            if (batWrapEl) batWrapEl.classList.add('hidden');
             b.picked = true;
+            pickedBatteryThisRun = true;
             scene.remove(b.mesh);
             player.battery = 100;
             lowBatWarned = false;
@@ -1707,6 +2319,8 @@
             playBatterySound();
           }
         }
+      } else if (batWrapEl) {
+        batWrapEl.classList.add('hidden');
       }
 
       // 手電筒過熱（連續開超過 25 秒開始滋滋閃爍並暴露位置）
@@ -1718,7 +2332,12 @@
             playNoiseBurst(1800, 0.06, 0.04);
             player.noise = Math.max(player.noise, 55);
           }
-          if (lightOnDuration > overheatLimit && lightOnDuration < overheatLimit + 0.15) {
+          if (lightOnDuration > overheatLimit + 1.2) {
+            player.lightOn = false;
+            lightOverheatCooldown = 1.6;
+            lightOnDuration = overheatLimit * 0.5;
+            showSubtitle('手電筒過熱強制熄滅！', 1800, true);
+          } else if (lightOnDuration > overheatLimit && lightOnDuration < overheatLimit + 0.15) {
             showSubtitle('手電筒過熱了！關燈冷卻一下……', 2000, true);
           }
         }
@@ -1763,7 +2382,12 @@
       if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
 
       const moving = !player.hidingIn && (Math.abs(moveX) > 0.08 || Math.abs(moveZ) > 0.08);
-      const isSprinting = moving && player.sprinting && !player.crouching && player.stamina > 5;
+      if (player.stamina < 20) sprintExhausted = true;
+      else if (player.stamina >= 35) sprintExhausted = false;
+      const isSprinting = moving && player.sprinting && !player.crouching && !sprintExhausted;
+      if (isSprinting && !player.hidingIn && Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z) < 4.0) {
+        hadCloseCallThisRun = true;
+      }
       const speed = isSprinting ? 8.2 : (player.crouching ? 3.2 : 5.2);
 
       if (moving) {
@@ -1788,6 +2412,7 @@
       else player.stamina = Math.min(100, player.stamina + (player.hidingIn ? 28 : 14) * dt);
 
       if (player.lightOn) {
+        totalLightOnTime += dt;
         player.battery = Math.max(0, player.battery - ((difficulty === 'hard' || difficulty === 'nightmare') ? nightmareBatDrain : 1.35) * dt);
         if (player.battery < 18 && !lowBatWarned) {
           lowBatWarned = true;
@@ -1801,11 +2426,26 @@
         for (const lz of leafZones) {
           if (Math.hypot(player.pos.x - lz.x, player.pos.z - lz.z) < lz.r) {
             leafMult = 1.5;
+            if (leafStepCooldown <= 0) {
+              leafStepCooldown = isSprinting ? 0.24 : (player.crouching ? 0.55 : 0.36);
+              playNoiseBurst(2400 + Math.random() * 600, 0.07, isSprinting ? 0.11 : (player.crouching ? 0.035 : 0.065));
+            }
+            if (!hintedLeaf) {
+              hintedLeaf = true;
+              showSubtitle('踩到枯葉了！蹲下能降低聲音。', 2800, false);
+            }
             break;
           }
         }
       }
-      let targetNoise = player.hidingIn ? 0 : ((isSprinting ? 95 : (moving ? (player.crouching ? 18 : 48) : 0)) * leafMult);
+      if (isSprinting) noiseDecayTimer = 1.2;
+      let baseMoveNoise = isSprinting ? 95 : (moving ? (player.crouching ? ((difficulty === 'hard' || difficulty === 'nightmare') && leafMult > 1 ? 52 : 18) : 48) : 0);
+      if (noiseDecayTimer > 0) baseMoveNoise = Math.max(baseMoveNoise, 72);
+      let targetNoise = player.hidingIn ? 0 : (baseMoveNoise * (player.crouching && (difficulty === 'hard' || difficulty === 'nightmare') && leafMult > 1 ? 1.0 : leafMult));
+      const exVig = document.getElementById('exhaust-vignette');
+      if (exVig) {
+        exVig.style.opacity = (!player.hidingIn && player.stamina < 20) ? String((0.35 + 0.25 * Math.sin(now * 0.008)).toFixed(2)) : '0';
+      }
       if (player.stamina < 15 && !player.hidingIn) {
         targetNoise = Math.max(targetNoise, 36);
         if (now - lastBreathSound > 900) {
@@ -1814,6 +2454,12 @@
         }
       }
       player.noise += (targetNoise - player.noise) * Math.min(1, dt * 6);
+      const curNoiseTh = (difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68;
+      if (player.noise > curNoiseTh && !hintedNoise && !player.hidingIn) {
+        hintedNoise = true;
+        showSubtitle('腳步聲太大了……它會聽見！', 2800, true);
+        playNoiseBurst(95, 0.35, 0.12);
+      }
 
       const distToPlayer = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
 
@@ -1921,23 +2567,87 @@
         flashlight.intensity = 0;
       }
       if (player.hidingIn) {
-        ambientLight.intensity = 0.26;
-        hemiLight.intensity = 0.22;
-        scene.fog.density = 0.048;
+        ambientLight.intensity = 0.72;
+        hemiLight.intensity = 0.65;
+        scene.fog.density = 0.022;
       } else {
         ambientLight.intensity = 0.36;
         hemiLight.intensity = 0.28;
-        scene.fog.density = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
+        const baseFog = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
+        const edgeDist = (WORLD_RADIUS - 1.5) - Math.hypot(player.pos.x, player.pos.z);
+        const edgeFogBoost = edgeDist < 6 ? (6 - edgeDist) * 0.008 : 0;
+        scene.fog.density = baseFog + edgeFogBoost;
+        if (boundaryWarnCooldown > 0) boundaryWarnCooldown -= dt;
+        if (edgeDist < 4.5 && boundaryWarnCooldown <= 0) {
+          boundaryWarnCooldown = 4.5;
+          showSubtitle('前面是濃霧深淵，無法繼續前進……', 2000, false);
+        }
       }
-      document.getElementById('hollow-mask').classList.toggle('active', Boolean(player.hidingIn));
+      const hollowMaskEl = document.getElementById('hollow-mask');
+      hollowMaskEl.classList.toggle('active', Boolean(player.hidingIn));
+      if (player.hidingIn) {
+        let relYaw = player.yaw - hollowBaseYaw;
+        while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+        while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+        const shiftX = Math.max(-42, Math.min(42, relYaw * 46));
+        const shiftY = Math.max(-24, Math.min(24, player.pitch * 36));
+        hollowMaskEl.style.transform = `translate(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px) scale(1.06)`;
+      } else {
+        hollowMaskEl.style.transform = 'translate(0px, 0px) scale(1.06)';
+      }
 
-      // 更新誘餌
+      // 更新誘餌（拋物線重力、樹幹反彈與落地引爆）
       for (let i = lures.length - 1; i >= 0; i--) {
         const l = lures[i];
-        l.life -= dt;
+        if (!l.landed && l.vel) {
+          l.vel.y -= 14.0 * dt;
+          l.pos.addScaledVector(l.vel, dt);
+          l.mesh.rotation.x += dt * 9.0;
+          l.mesh.rotation.z += dt * 5.0;
+          // 樹幹簡易反彈
+          for (const t of trees) {
+            const dx = l.pos.x - t.x;
+            const dz = l.pos.z - t.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < t.trunkR + 0.25 && dist > 0.001) {
+              const nx = dx / dist, nz = dz / dist;
+              l.pos.x = t.x + nx * (t.trunkR + 0.26);
+              l.pos.z = t.z + nz * (t.trunkR + 0.26);
+              const dot = l.vel.x * nx + l.vel.z * nz;
+              if (dot < 0) {
+                l.vel.x = (l.vel.x - 2 * dot * nx) * 0.45;
+                l.vel.z = (l.vel.z - 2 * dot * nz) * 0.45;
+                playNoiseBurst(520, 0.08, 0.06);
+              }
+            }
+          }
+          if (l.pos.y <= 0) {
+            l.pos.y = 0;
+            l.landed = true;
+            l.mesh.rotation.set(0, 0, 0);
+            if (l.isNightmare && lastLurePos && lastLurePos.distanceTo(l.pos) < 12) {
+              lureIgnoreCount++;
+              if (lureIgnoreCount >= 1) {
+                showSubtitle('它識破了誘餌，正朝你走來！', 2200, true);
+                naiwaState.mode = 'chase';
+                naiwaState.target.copy(player.pos);
+                scene.remove(l.mesh);
+                lures.splice(i, 1);
+                continue;
+              }
+            } else if (l.isNightmare) {
+              lureIgnoreCount = 0;
+              lastLurePos = l.pos.clone();
+            }
+            playLureSound();
+          }
+          l.mesh.position.copy(l.pos);
+        } else {
+          l.life -= dt;
+        }
         const pulse = 0.5 + 0.5 * Math.sin(now * 0.015);
-        l.mesh.userData.ring.scale.setScalar(1 + pulse * 0.45);
-        l.mesh.userData.light.intensity = 1.2 + pulse * 1.4;
+        l.mesh.userData.ring.scale.setScalar(l.landed ? (1 + pulse * 0.45) : 0.2);
+        l.mesh.userData.light.intensity = l.landed ? (1.2 + pulse * 1.4) : 0.6;
         if (l.life <= 0) {
           scene.remove(l.mesh);
           lures.splice(i, 1);
@@ -1966,8 +2676,15 @@
         if (!hintedHeartbeat) {
           hintedHeartbeat = true;
           showSubtitle('有心跳聲！快關手電筒或蹲下躲進樹洞', 3200, true);
-          document.getElementById('btn-light').classList.add('btn-hint-glow');
-          document.getElementById('btn-crouch').classList.add('btn-hint-glow');
+        }
+        // 首次正面遭遇且可觸發快閃僵直時給予提示
+        if (!hintedFlashStun && difficulty !== 'nightmare' && !player.hidingIn && flashStunCooldown <= 0 && player.battery >= 10 && distToPlayer > 6 && distToPlayer < 18) {
+          const _toN = new THREE.Vector3(naiwaState.pos.x - player.pos.x, 0, naiwaState.pos.z - player.pos.z).normalize();
+          const _lXZ = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          if (_lXZ.dot(_toN) > 0.72) {
+            hintedFlashStun = true;
+            showSubtitle('抓準時機連按兩次手電筒，強光能讓牠僵直！', 3200, false);
+          }
         }
         const intensity = Math.max(0, Math.min(1, (18 - distToPlayer) / 14));
         heartbeatCooldown -= dt;
@@ -2000,6 +2717,7 @@
                 naiwaFleeTriggered = true;
                 hollowPatrolMode = false;
                 naiwaState.mode = 'patrol';
+        if (distToPlayer > 28) flashStunCount = 0;
                 const awayAngle = Math.atan2(naiwaState.pos.z - hPos.z, naiwaState.pos.x - hPos.x) + (Math.random() - 0.5) * 0.8;
                 const farR = WORLD_RADIUS - 12;
                 naiwaState.target.set(
@@ -2007,7 +2725,8 @@
                   0,
                   Math.max(-farR, Math.min(farR, hPos.z + Math.sin(awayAngle) * 42))
                 );
-                showSubtitle('奶蛙繞了幾圈沒找到你，正在離開……', 2800, false);
+                if (difficulty === 'easy' || difficulty === 'normal') showSubtitle('奶蛙繞了幾圈沒找到你，正在離開……', 2800, false);
+                unlockAchievement('hold_breath');
                 if (difficulty === 'nightmare' && Math.random() < 0.35) {
                   returnAmbushPending = true;
                   returnAmbushTimer = 2.0;
@@ -2032,6 +2751,9 @@
               if (hollowShineTimer >= 2.0 && !isJumpscarePending) {
                 isJumpscarePending = true;
                 jumpscareDelayTimer = 0.22;
+                lastDeathCause = 'hollow_light';
+                document.getElementById('hollow-mask').classList.remove('active');
+                hollowEnterAnim = 0;
                 showSubtitle('它看見你了，正衝進樹洞！', 1600, true);
                 player.hidingIn = null;
               }
@@ -2059,24 +2781,60 @@
             if (hollowPatrolCount > 0) hollowPatrolCount--;
           }
         }
-        // 惡夢模式：奶蛙查洞（停在洞口往裡看）
-        if (difficulty === 'nightmare' && distToPlayer < 7 && !isNaiwaPeeking) {
+        // 困難與惡夢：奶蛙查洞（加冷卻＋結束後分難度離開，避免無限閃現）
+        const lookOutX = -Math.sin(hollowBaseYaw);
+        const lookOutZ = -Math.cos(hollowBaseYaw);
+        const peekSpotX = player.pos.x + lookOutX * 3.35;
+        const peekSpotZ = player.pos.z + lookOutZ * 3.35;
+        if ((difficulty === 'hard' || difficulty === 'nightmare') && distToPlayer < 9.5 && !isNaiwaPeeking && peekCooldown <= 0) {
           peekCheckTimer += dt;
-          if (peekCheckTimer > 2.2) {
+          // 走過來而不是直接瞬移貼臉
+          if (peekCheckTimer > 0.6) {
+            naiwaState.target.set(peekSpotX, 0, peekSpotZ);
+          }
+          if (Math.hypot(naiwaState.pos.x - peekSpotX, naiwaState.pos.z - peekSpotZ) < 1.6 || peekCheckTimer > 2.8) {
             isNaiwaPeeking = true;
             peekCheckTimer = 0;
-            showSubtitle('它正湊在洞口往裡看……別動！', 1800, true);
+            peekGraceTimer = difficulty === 'nightmare' ? 0.15 : 0.35;
+            showSubtitle('它正湊在洞口往裡看……別動！', 2600, true);
+            naiwaState.pos.set(peekSpotX, 0, peekSpotZ);
+            naiwaState.yaw = Math.atan2(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
           }
         } else if (isNaiwaPeeking) {
-          if (dyaw > 0.03 || player.lightOn) {
+          naiwaState.pos.set(peekSpotX, 0, peekSpotZ);
+          naiwaState.yaw = Math.atan2(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
+          if (peekGraceTimer <= 0 && (dyaw > (difficulty === 'nightmare' ? 0.045 : 0.07) || player.lightOn)) {
             isNaiwaPeeking = false;
+            lastDeathCause = player.lightOn ? 'hollow_light' : 'hollow_peek';
+            document.getElementById('hollow-mask').classList.remove('active');
+            hollowEnterAnim = 0;
             player.hidingIn = null;
             showSubtitle('被它看見了！', 1400, true);
             gameState = 'jumpscare';
             jumpscareTimer = 1.35;
             playJumpscareScream();
-          } else if (distToPlayer > 9) {
+          } else if (peekCheckTimer > 3.2) {
             isNaiwaPeeking = false;
+            peekCheckTimer = 0;
+            // 分難度冷卻與離開距離，保留壓迫感
+            peekCooldown = difficulty === 'nightmare' ? 8.0 : 10.5;
+            const leaveDist = difficulty === 'nightmare' ? 11.0 : 15.0;
+            const sideAng = hollowBaseYaw + (Math.random() < 0.5 ? 1 : -1) * (0.9 + Math.random() * 0.7);
+            const farR = WORLD_RADIUS - 8;
+            naiwaState.mode = 'patrol';
+            naiwaState.target.set(
+              Math.max(-farR, Math.min(farR, player.pos.x - Math.sin(sideAng) * leaveDist)),
+              0,
+              Math.max(-farR, Math.min(farR, player.pos.z - Math.cos(sideAng) * leaveDist))
+            );
+            if (difficulty === 'nightmare' && Math.random() < 0.45) {
+              returnAmbushPending = true;
+              returnAmbushTimer = 3.2;
+              returnAmbushHollow = player.hidingIn;
+            }
+            showSubtitle('它似乎暫時轉身離開了……', 2000, false);
+          } else {
+            peekCheckTimer += dt;
           }
         }
         // 出洞時機提示
@@ -2087,6 +2845,7 @@
       } else {
         isNaiwaPeeking = false;
         peekCheckTimer = 0;
+        if (naiwaGroup) { naiwaGroup.rotation.x = 0; naiwaGroup.position.y = 0; }
       }
       lastLookYaw = player.yaw;
 
@@ -2104,13 +2863,27 @@
 
       const prevMode = naiwaState.mode;
       let nSpeed = ((difficulty === 'hard' || difficulty === 'nightmare') ? 4.9 : (difficulty === 'normal' ? 4.3 : 3.8)) * naiwaSpeedMult;
-      if (lures.length > 0) {
+      const closeLockDist = difficulty === 'nightmare' ? 11 : (difficulty === 'hard' ? 8 : 0);
+      const isCloseLocked = !rookieProtectionActive && !player.hidingIn && closeLockDist > 0 && distToPlayer < closeLockDist;
+      const noiseThreshold = (difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68;
+      const lureBlocked = naiwaState.mode === 'chase' && distToPlayer < 5.0;
+
+      const activeLure = lures.find(l => l.landed);
+      if (activeLure && !lureBlocked) {
         naiwaState.mode = 'lure';
-        naiwaState.target.copy(lures[0].pos);
-      } else if (!rookieProtectionActive && !player.hidingIn && (distToPlayer < detectRange || player.noise > ((difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68))) {
+        naiwaState.target.copy(activeLure.pos);
+        chaseMemoryTimer = 0;
+      } else if (!rookieProtectionActive && !player.hidingIn && (distToPlayer < detectRange || player.noise > noiseThreshold || isCloseLocked)) {
         naiwaState.mode = 'chase';
         naiwaState.target.copy(player.pos);
+        lastSeenPos.copy(player.pos);
+        chaseMemoryTimer = difficulty === 'nightmare' ? 5.5 : (difficulty === 'hard' ? 3.5 : 0);
         nSpeed += 0.9;
+      } else if (chaseMemoryTimer > 0 && !player.hidingIn) {
+        chaseMemoryTimer -= dt;
+        naiwaState.mode = 'chase';
+        naiwaState.target.copy(lastSeenPos);
+        nSpeed += 0.45;
       } else {
         naiwaState.mode = 'patrol';
         if (Math.hypot(naiwaState.target.x - naiwaState.pos.x, naiwaState.target.z - naiwaState.pos.z) < 2.2) {
@@ -2127,7 +2900,14 @@
         showSubtitle('它發現你了……', 2400, true);
       }
 
-      if (freezeTimer > 0 || naiwaStunTimer > 0) {
+      if (isNaiwaPeeking) {
+        // 查洞期間鎖定位置，避免與巡邏移動互相搶座標造成抽動
+      } else if (naiwaStunTimer > 0) {
+        // 被強光閃到：適度後仰＋克制的左右微顫，並持續顯示僵直狀態
+        naiwaGroup.rotation.x = -0.18;
+        naiwaGroup.rotation.z = Math.sin(now * 0.028) * 0.08;
+        showSubtitle(`奶蛙僵直中（${naiwaStunTimer.toFixed(1)}s）`, 220, false);
+      } else if (freezeTimer > 0) {
         freezeTimer -= dt;
         naiwaGroup.rotation.z = Math.sin(now * 0.02) * 0.12;
       } else {
@@ -2164,10 +2944,21 @@
         }
       }
 
-      naiwaGroup.position.set(naiwaState.pos.x, 0, naiwaState.pos.z);
-      naiwaGroup.rotation.y = naiwaState.yaw;
-      naiwaGroup.userData.leftLeg.rotation.x = Math.sin(naiwaState.walkPhase) * 0.48;
-      naiwaGroup.userData.rightLeg.rotation.x = -Math.sin(naiwaState.walkPhase) * 0.48;
+      if (isNaiwaPeeking) {
+        naiwaGroup.position.set(naiwaState.pos.x, -1.80 + Math.sin(now * 0.0035) * 0.04, naiwaState.pos.z);
+        naiwaGroup.rotation.set(0.06, naiwaState.yaw, Math.sin(now * 0.002) * 0.03);
+        naiwaGroup.userData.leftLeg.rotation.x = 0;
+        naiwaGroup.userData.rightLeg.rotation.x = 0;
+      } else {
+        naiwaGroup.position.set(naiwaState.pos.x, naiwaStunTimer > 0 ? Math.abs(Math.sin(now * 0.022)) * 0.03 : 0, naiwaState.pos.z);
+        if (naiwaStunTimer > 0) {
+          naiwaGroup.rotation.set(-0.18, naiwaState.yaw, Math.sin(now * 0.028) * 0.08);
+        } else {
+          naiwaGroup.rotation.set(0, naiwaState.yaw, 0);
+        }
+        naiwaGroup.userData.leftLeg.rotation.x = naiwaStunTimer > 0 ? 0.12 : Math.sin(naiwaState.walkPhase) * 0.48;
+        naiwaGroup.userData.rightLeg.rotation.x = naiwaStunTimer > 0 ? -0.12 : -Math.sin(naiwaState.walkPhase) * 0.48;
+      }
 
       trackTimer -= dt;
       if (trackTimer <= 0 && freezeTimer <= 0) {
@@ -2199,7 +2990,7 @@
       }
 
       // 出口逃脫判定（惡夢模式需停留拉開大門 2 秒）
-      if (exitUnlocked && Math.hypot(player.pos.x - exitGatePos.x, player.pos.z - exitGatePos.z) < 4.5) {
+      if (exitUnlocked && Math.hypot(player.pos.x - exitGatePos.x, player.pos.z - exitGatePos.z) < (difficulty === 'nightmare' ? 3.2 : 4.5)) {
         if (difficulty === 'nightmare') {
           gateHoldTimer += dt;
           player.noise = 100;
@@ -2214,7 +3005,7 @@
           return;
         }
       } else {
-        gateHoldTimer = 0;
+        gateHoldTimer = Math.max(0, gateHoldTimer - dt * 1.6);
       }
 
       // 更新 HUD
@@ -2232,8 +3023,12 @@
       // 同步按鈕亮燈狀態
       document.getElementById('btn-light').classList.toggle('btn-active-amber', player.lightOn);
       document.getElementById('btn-light-top').classList.toggle('btn-active-amber', player.lightOn);
-      document.getElementById('btn-crouch').classList.toggle('btn-active-sky', player.crouching);
-      document.getElementById('btn-sprint').classList.toggle('btn-active-emerald', player.sprinting);
+      const btnCrouch = document.getElementById('btn-crouch');
+      const btnSprint = document.getElementById('btn-sprint');
+      btnCrouch.classList.toggle('btn-active-sky', player.crouching && !player.hidingIn);
+      btnSprint.classList.toggle('btn-active-emerald', player.sprinting && !player.hidingIn);
+      btnCrouch.style.opacity = player.hidingIn ? '0.35' : '1';
+      btnSprint.style.opacity = player.hidingIn ? '0.35' : '1';
 
       // 互動鍵平時隱藏，可互動時才顯示並直接標示項目名稱
       let interactLabel = '';
@@ -2259,14 +3054,13 @@
       hintEl.classList.add('hidden');
       if (interactLabel) {
         btnInteract.classList.remove('hidden');
+        btnInteract.classList.add('animate-pulse', 'border-amber-300');
         if (btnInteractTxt) btnInteractTxt.textContent = interactLabel;
         if (!hintedInteract) {
           hintedInteract = true;
-          btnInteract.classList.add('btn-hint-glow');
         }
       } else {
         btnInteract.classList.add('hidden');
-        btnInteract.classList.remove('btn-hint-glow');
       }
 
       // 更新方向指示器（奶龍提示器檢索到一隻後即鎖定，直到該奶龍被救出）
@@ -2308,12 +3102,12 @@
 
     window.onload = () => {
       initScene();
+      updateAchUI();
+      resetMenuView();
       animate();
-      // 首次進入遊戲強制跳出說明頁
-      if (!localStorage.getItem('naiwa_guide_seen')) {
-        document.getElementById('menu-overlay').classList.add('hidden');
-        document.getElementById('guide-overlay').classList.remove('hidden');
-      }
+      // 進入網頁時顯示沉浸式委託書
+      document.getElementById('menu-overlay').classList.add('hidden');
+      document.getElementById('dossier-overlay').classList.remove('hidden');
     };
   </script>
 </body>
