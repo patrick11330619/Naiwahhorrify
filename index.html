@@ -823,6 +823,36 @@
     }
 
     // === 音效系統 ===
+        // === 外部真實音檔設定區（與 index.html 放同資料夾即可自動載入）===
+    const AUDIO_ASSETS = {
+      click: './audio/click.mp3',           // Minecraft Click (手電筒開關)
+      buzz: './audio/buzz.mp3',             // Fly Buzzing (過熱滋滋聲)
+      victory: './audio/victory.mp3',       // Beethoven Ode to Joy (遊戲勝利)
+      naiwaRoar: './audio/naiwa_roar.mp3',  // Godzilla 1954 Roar (奶蛙吼聲/被發現)
+      naiwaLaugh: './audio/naiwa_laugh.mp3',// YouTube 奶蛙笑聲
+      jumpscare: './audio/jumpscare.mp3'    // 被抓到跳殺音效
+    };
+    const audioPool = {};
+    function playExternalAudio(key, vol = 0.85, fallbackFn = null) {
+      if (!audioEnabled) return;
+      const src = AUDIO_ASSETS[key];
+      if (!src) { if (fallbackFn) fallbackFn(); return; }
+      try {
+        if (!audioPool[key]) {
+          audioPool[key] = new Audio(src);
+          audioPool[key].preload = 'auto';
+        }
+        const a = audioPool[key].cloneNode();
+        a.volume = Math.max(0, Math.min(1, vol));
+        const p = a.play();
+        if (p !== undefined) {
+          p.catch(() => { if (fallbackFn) fallbackFn(); });
+        }
+      } catch (e) {
+        if (fallbackFn) fallbackFn();
+      }
+    }
+
     function ensureAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -854,6 +884,7 @@
     }
 
     function playClickSound() {
+      playExternalAudio('click', 0.72, () => {
       if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
@@ -865,6 +896,7 @@
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
       osc.connect(gain); gain.connect(audioFilter || audioCtx.destination);
       osc.start(now); osc.stop(now + 0.055);
+      });
     }
 
     function playNoiseBurst(freq = 180, dur = 0.22, vol = 0.09) {
@@ -967,6 +999,7 @@
     }
 
     function playJumpscareScream() {
+      playExternalAudio('jumpscare', 0.80, () => {
       if (!audioEnabled || !audioCtx) return;
       if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
@@ -1011,6 +1044,7 @@
       nG.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
       nSrc.connect(nFilter); nFilter.connect(nG); nG.connect(audioMaster || audioCtx.destination);
       nSrc.start(now);
+      });
     }
 
     // === 奶蛙微笑貼圖 ===
@@ -1669,6 +1703,7 @@
 
     function endGame(win) {
       if (win) {
+        playExternalAudio('victory', 0.60);
         unlockAchievement('escape_any');
         if (difficulty === 'normal') unlockAchievement('escape_normal');
         if (difficulty === 'hard') unlockAchievement('escape_hard');
@@ -2329,7 +2364,7 @@
         if (lightOnDuration > overheatLimit) {
           lightOverheated = true;
           if (Math.random() < 0.06) {
-            playNoiseBurst(1800, 0.06, 0.04);
+            playExternalAudio('buzz', 0.45, () => playNoiseBurst(1800, 0.06, 0.04));
             player.noise = Math.max(player.noise, 55);
           }
           if (lightOnDuration > overheatLimit + 1.2) {
@@ -2858,7 +2893,7 @@
       fakeAlertTimer -= dt;
       if (fakeAlertTimer <= 0) {
         fakeAlertTimer = (difficulty === 'hard' || difficulty === 'nightmare') ? (9 + Math.random() * 11) : (18 + Math.random() * 20);
-        if (distToPlayer > 25) playNoiseBurst(1200, 0.08, 0.07);
+        if (distToPlayer > 25) playExternalAudio('naiwaLaugh', 0.42, () => playNoiseBurst(1200, 0.08, 0.07));
       }
 
       const prevMode = naiwaState.mode;
@@ -2896,7 +2931,7 @@
       if (prevMode !== 'chase' && naiwaState.mode === 'chase' && distToPlayer < detectRange + 4) {
         discoveredCount++;
         freezeTimer = 0.4;
-        playNoiseBurst(95, 0.4, 0.18);
+        playExternalAudio('naiwaRoar', 0.68, () => playNoiseBurst(95, 0.4, 0.18));
         showSubtitle('它發現你了……', 2400, true);
       }
 
