@@ -464,6 +464,15 @@
     </button>
   </div>
 
+  <div id="controls-extra" class="fixed right-4 bottom-44 z-20 flex flex-col gap-2 items-end">
+    <button id="btn-drop" class="hidden btn-game w-16 h-14 text-[11px] tracking-wider text-slate-200">放下</button>
+    <button id="btn-soothe" class="hidden btn-game w-16 h-14 text-[11px] tracking-wider text-emerald-200">安撫</button>
+    <button id="btn-breath" class="hidden btn-game w-16 h-14 text-[11px] tracking-wider text-sky-200">憋氣</button>
+    <button id="btn-crank" class="hidden btn-game w-16 h-14 text-[11px] tracking-wider text-amber-200">充電</button>
+  </div>
+  <div id="breath-wrap" class="hidden fixed left-1/2 bottom-40 -translate-x-1/2 z-25 w-36 h-2 bg-slate-900 border border-sky-400/60 pointer-events-none"><div id="breath-bar" class="h-full bg-sky-300" style="width:100%"></div></div>
+  <div id="note-card" class="hidden fixed left-1/2 top-[30%] -translate-x-1/2 z-25 w-64 p-4 rounded-sm pointer-events-none font-serif-title text-sm leading-relaxed" style="background:#d9c69f;color:#261b10"><div id="note-text"></div><div class="text-right text-[10px] mt-2">— 前任搜救員</div></div>
+
   <!-- 緊急救援委託書（進入網頁時顯示） -->
   <div id="dossier-overlay" class="fixed inset-0 z-40 flex items-center justify-center p-4">
     <div class="dossier-paper max-w-md w-full rounded-sm p-6 sm:p-7 space-y-4 overflow-y-auto max-h-[90vh]">
@@ -590,7 +599,7 @@
           <li><span class="text-amber-200 font-bold">蹲下（青藍色）：</span>點擊切換，降低速度與噪音。</li>
           <li><span class="text-amber-200 font-bold">衝刺（翠綠色）：</span>點擊切換，加速逃跑但消耗體力並發出極大噪音（踩到<span class="text-amber-200">枯葉區</span>噪音放大 1.5 倍）。</li>
           <li><span class="text-amber-200 font-bold">誘餌：</span>丟出立體鞭炮誘餌強制引開奶蛙。</li>
-          <li><span class="text-amber-200 font-bold">互動：</span>拯救奶龍、裝填電池或進出藍光樹洞躲藏。</li>
+          <li><span class="text-amber-200 font-bold">互動：</span>拯救奶龍、讀紙條或進出藍光樹洞躲藏。</li>
         </ul>
       </section>
 
@@ -598,9 +607,19 @@
         <h3 class="text-emerald-300 font-bold tracking-wider">三、生存機制</h3>
         <ul class="space-y-1 pl-4 list-disc text-slate-300/95">
           <li><span class="text-sky-300 font-bold">新手保護：</span>僅在你的<span class="text-amber-200">第一場遊戲前 15 秒</span>生效，奶蛙只會在遠處巡邏。</li>
-          <li><span class="text-sky-300 font-bold">備用電池：</span>需停留 <span class="font-mono-num">1</span> 秒裝填才能補滿電量，但會瞬間發出 100% 噪音並引來奶蛙（簡單／一般 3 顆、困難 1 顆、惡夢 0 顆）。</li>
           <li><span class="text-sky-300 font-bold">樹洞躲藏：</span>進洞後視角壓低、視野縮小並限制轉頭幅度（<span class="font-mono-num">±47°</span>），外界聲音會變悶；奶蛙靠近時畫面會微微震動。</li>
           <li><span class="text-rose-300 font-bold">心跳與紅邊預警：</span>奶蛙靠近時（簡單／一般 <span class="font-mono-num">18m</span>、困難／惡夢 <span class="font-mono-num">12m</span>）響起心跳聲與紅邊脈動。</li>
+        </ul>
+      </section>
+
+      <section class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+        <h3 class="text-emerald-300 font-bold tracking-wider">新機制</h3>
+        <ul class="space-y-1 pl-4 list-disc">
+          <li>奶蛙要看得到或聽得到才會追你；樹幹能擋視線。建議戴耳機。</li>
+          <li>按住「充電」(R) 手搖補電，聲音會引來牠。（取代備用電池）</li>
+          <li>樹洞裡按住「憋氣」(空白鍵)；困難以上，被查洞時不憋氣會被發現。</li>
+          <li>困難與惡夢：奶龍要抱到北門前的光圈；按住「安撫」(V)，或「放下」(G)。</li>
+          <li>森林裡有紙條。不一定每張都可信。</li>
         </ul>
       </section>
 
@@ -608,19 +627,19 @@
         <h3 class="text-emerald-300 font-bold tracking-wider">四、四種難度模式說明</h3>
         <div class="border border-emerald-500/40 bg-emerald-950/25 p-2.5 rounded-sm space-y-1">
           <div class="text-emerald-300 font-bold">簡單模式（新手推薦）</div>
-          <p class="text-[11px] text-slate-300/90">顯示<span class="text-white">方向箭頭＋距離</span>。起始誘餌 1 顆、電池 3 顆。奶蛙偵測距離 <span class="font-mono-num">15m</span>、速度最慢。</p>
+          <p class="text-[11px] text-slate-300/90">顯示<span class="text-white">方向箭頭＋距離</span>。起始誘餌 1 顆。奶蛙偵測距離 <span class="font-mono-num">15m</span>、速度最慢。</p>
         </div>
         <div class="border border-sky-500/40 bg-sky-950/25 p-2.5 rounded-sm space-y-1">
           <div class="text-sky-300 font-bold">一般模式（標準挑戰）</div>
-          <p class="text-[11px] text-slate-300/90"><span class="text-white">僅顯示距離、移除方向箭頭</span>。起始誘餌 1 顆、電池 3 顆。奶蛙偵測距離 <span class="font-mono-num">18m</span>、速度中等。</p>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">僅顯示距離、移除方向箭頭</span>。起始誘餌 1 顆。奶蛙偵測距離 <span class="font-mono-num">18m</span>、速度中等。</p>
         </div>
         <div class="border border-amber-500/40 bg-amber-950/20 p-2.5 rounded-sm space-y-1">
           <div class="text-amber-300 font-bold">困難模式（進階壓迫）</div>
-          <p class="text-[11px] text-slate-300/90"><span class="text-white">隱藏所有指示器</span>、起始誘餌 0 顆、電池僅 1 顆且耗電加快。每個樹洞限躲 <span class="font-mono-num">2</span> 次；衝刺靠近奶龍會將牠嚇跑。救滿 5 隻時會顯示出口亮框 2 秒。</p>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">隱藏所有指示器</span>、起始誘餌 0 顆、耗電加快。每個樹洞限躲 <span class="font-mono-num">2</span> 次；衝刺靠近奶龍會將牠嚇跑。救滿 5 隻時會顯示出口亮框 2 秒。</p>
         </div>
         <div class="border border-rose-500/40 bg-rose-950/25 p-2.5 rounded-sm space-y-1">
           <div class="text-rose-300 font-bold">惡夢模式（極限生存）</div>
-          <p class="text-[11px] text-slate-300/90"><span class="text-white">無指示器、無電池、隱藏數值條</span>，且奶龍位置完全隨機。每個樹洞僅限躲 <span class="font-mono-num">1</span> 次，洞內開燈照奶蛙或遭查洞時亂動會被抓，奶蛙離開後還可能折返回馬槍；誘餌可能潮濕失效或被識破；會出現假哭聲與假心跳，最後需停留 <span class="font-mono-num">2</span> 秒拉開出口鐵門。</p>
+          <p class="text-[11px] text-slate-300/90"><span class="text-white">無指示器、充電較慢、隱藏數值條</span>，且奶龍位置完全隨機。每個樹洞僅限躲 <span class="font-mono-num">1</span> 次，洞內開燈照奶蛙或遭查洞時亂動會被抓，奶蛙離開後還可能折返回馬槍；誘餌可能潮濕失效或被識破；會出現假哭聲與假心跳，最後需停留 <span class="font-mono-num">2</span> 秒拉開出口鐵門。</p>
         </div>
       </section>
 
@@ -846,7 +865,7 @@
       { id: 'no_lure', title: '純粹技巧', desc: '未使用任何誘餌並成功逃脫' },
       { id: 'no_hollow', title: '無處可藏', desc: '整局完全不進入樹洞並成功逃脫' },
       { id: 'no_crouch', title: '挺直腰桿', desc: '整局完全不蹲下並成功逃脫' },
-      { id: 'no_battery', title: '省電達人', desc: '不撿任何備用電池並成功逃脫' },
+      { id: 'no_battery', title: '省電達人', desc: '整局不使用手搖充電並成功逃脫' },
       { id: 'flash_master', title: '閃光大師', desc: '快閃強光讓奶蛙僵直累計 3 次' },
       { id: 'flash_god', title: '閃光彈魔人', desc: '快閃強光讓奶蛙僵直累計 10 次' },
       { id: 'lure_artist', title: '誘餌藝術家', desc: '奶蛙距離 10m 內成功丟出誘餌' },
@@ -939,6 +958,7 @@
 
     // === 恐怖短句提示 ===
     function showSubtitle(text, duration = 2600, isDanger = false) {
+      if (window.HorrorReady && Horror.muteSubtitle(text)) return;
       if (isBloodMoon && bloodMoonStage >= 2 && !text.includes('它') && !text.includes('別') && !text.includes('跑不動') && !text.includes('訊號')) return;
       const el = document.getElementById('horror-subtitle');
       if (!el) return;
@@ -955,8 +975,8 @@
       click: './audio/click.mp3',           // Minecraft Click (手電筒開關)
       buzz: './audio/buzz.mp3',             // Fly Buzzing (過熱滋滋聲)
       victory: './audio/victory.mp3',       // Beethoven Ode to Joy (遊戲勝利)
-      naiwaRoar: './audio/naiwa_roar.mp3',  // Godzilla 1954 Roar (奶蛙吼聲/被發現)
-      naiwaLaugh: './audio/naiwa_laugh.mp3',// YouTube 奶蛙笑聲
+      naiwaRoar1: './audio/naiwa_roar_1.mp3', naiwaRoar2: './audio/naiwa_roar_2.mp3', naiwaRoar3: './audio/naiwa_roar_3.mp3',
+      naiwaLaugh1: './audio/naiwa_laugh_1.mp3', naiwaLaugh2: './audio/naiwa_laugh_2.mp3', naiwaLaugh3: './audio/naiwa_laugh_3.mp3',
       jumpscare: './audio/jumpscare.mp3'    // 被抓到跳殺音效
     };
     // 預載解碼的 Web Audio Buffer（消除手機瀏覽器開關手電筒的延遲）
@@ -1014,7 +1034,7 @@
         const gain = audioCtx.createGain();
         gain.gain.value = Math.max(0, Math.min(1, vol));
         src.connect(gain);
-        gain.connect(opts.bypassFilter ? (audioMaster || audioCtx.destination) : (audioFilter || audioCtx.destination));
+        gain.connect(opts.pos ? Horror.spatial(opts.pos, 2.5) : (opts.bypassFilter ? (audioMaster || audioCtx.destination) : (audioFilter || audioCtx.destination)));
         if (opts.singleton) {
           activeExternalSources[key] = src;
           src.onended = () => {
@@ -1751,7 +1771,7 @@
         const r = 10 + Math.random() * (WORLD_RADIUS - 14);
         const x = Math.cos(angle) * r;
         const z = Math.sin(angle) * r;
-        if (Math.hypot(x - 0, z - 26) < 7 || Math.hypot(x - 0, z - 12) < 5.5 || Math.hypot(x, z - exitGatePos.z) < 8) continue;
+        if (Math.hypot(x - 0, z - 26) < 7 || Math.hypot(x - 0, z - 12) < 5.5 || Math.hypot(x, z - exitGatePos.z) < 8 || Horror.reserved(x, z)) continue;
         let tooCloseToTree = false;
         for (const existing of trees) {
           if (Math.hypot(x - existing.x, z - existing.z) < 3.8) { tooCloseToTree = true; break; }
@@ -1884,6 +1904,7 @@
         document.getElementById(id).classList.remove('hud-glitch-out', 'hud-blood-corrupt');
       });
       resetInput();
+      Horror.stop();
     }
 
     // === 重置／開始遊戲 ===
@@ -1895,7 +1916,7 @@
       batteries = [];
       lures.forEach((l) => scene.remove(l.mesh));
       lures = [];
-      footsteps.forEach((f) => scene.remove(f.mesh));
+      footsteps.forEach((f) => { scene.remove(f.mesh); f.mesh.geometry.dispose(); f.mesh.material.dispose(); });
       footsteps = [];
 
       scene.fog.color.setHex(0x060b0a);
@@ -2069,7 +2090,7 @@
         nailongs.push({ mesh, pos: new THREE.Vector3(sx, 0, sz), rescued: false });
       });
 
-      const batSpots = difficulty === 'nightmare' ? [] : (difficulty === 'hard' ? [[14, -4]] : [[-10, 20], [14, -4], [-6, -24]]);
+      const batSpots = []; // 改為手搖充電
       batSpots.forEach(([bx, bz]) => {
         const mesh = buildBatteryMesh();
         mesh.position.set(bx, 0, bz);
@@ -2098,6 +2119,8 @@
         aN.classList.toggle('hidden', difficulty !== 'easy');
         aT.classList.toggle('hidden', difficulty !== 'easy');
       }
+      document.getElementById('dist-battery').classList.add('hidden');
+      Horror.reset();
     }
 
     function resetMenuView() {
@@ -2131,7 +2154,7 @@
     }
 
     function showPlayingUI(show) {
-      ['hud-left', 'hud-right', 'joystick-zone', 'controls-right'].forEach((id) => {
+      ['hud-left', 'hud-right', 'joystick-zone', 'controls-right', 'controls-extra'].forEach((id) => {
         document.getElementById(id).classList.toggle('hidden', !show);
       });
       if (!show) {
@@ -2142,6 +2165,7 @@
     }
 
     function endGame(win) {
+      Horror.stop();
       if (win) {
         stopAllExternalAudio('victory'); playExternalAudio('victory', 0.48, null, { singleton: true, bypassFilter: true });
         unlockAchievement('escape_any');
@@ -2176,6 +2200,7 @@
       document.getElementById('end-kicker').className = `font-mono-num text-[10px] tracking-[0.28em] ${win ? 'text-emerald-300/85' : 'text-rose-400/90'}`;
       document.getElementById('end-title').textContent = win ? '成功逃脫' : '行動失敗';
       const loseMessages = {
+        hollow_breath: '你的呼吸聲在樹洞裡太清楚了。',
         hollow_peek: '你不該轉頭的——它一直就在洞口外等著你。',
         hollow_light: '微弱的光線出賣了你。木屑飛濺的瞬間，黑暗吞沒了樹洞。',
         outside: [
@@ -2485,27 +2510,11 @@
       playNoiseBurst(380, 0.12, 0.05); // 丟出破空聲
     }
 
-    function handleInteract() {
-      ensureAudio();
-      if (gameState !== 'playing') return;
-      if (player.hidingIn) {
-        if (hollowLockTimer > 0) return;
-        player.hidingIn = null;
-        hidingTimer = 0;
-        naiwaFleeTriggered = false;
-        hollowPatrolCount = 0;
-        hollowPatrolMode = false;
-        playHollowSound(false);
-        return;
-      }
-      for (const n of nailongs) {
-        if (!n.rescued && player.pos.distanceTo(n.pos) < 4.2) {
+    function completeRescue(n) {
           n.rescued = true;
           if (lockedNailong === n) lockedNailong = null;
           // 奶龍被救出後立即從畫面與場景中隱藏並移除
-          n.mesh.visible = false;
-          if (n.mesh.parent) n.mesh.parent.remove(n.mesh);
-          scene.remove(n.mesh);
+          n.mesh.position.y = -100; // 移到地下而非移除，避免光源數量改變造成掉幀
           rescuedCount++;
           unlockAchievement('first_rescue');
           totalNailongRescued++;
@@ -2572,6 +2581,31 @@
               if (gameState === 'playing') showSubtitle('北側大門開了，快跑！', 3200, false);
             }, 1500);
           }
+    }
+
+    function handleInteract() {
+      ensureAudio();
+      if (gameState !== 'playing') return;
+      if (player.hidingIn) {
+        if (hollowLockTimer > 0) return;
+        player.hidingIn = null;
+        hidingTimer = 0;
+        naiwaFleeTriggered = false;
+        hollowPatrolCount = 0;
+        hollowPatrolMode = false;
+        playHollowSound(false);
+        return;
+      }
+      const note = Horror.nearNote();
+      if (note) { Horror.readNote(note); return; }
+      for (const n of nailongs) {
+        if (!n.rescued && player.pos.distanceTo(n.pos) < 4.2) {
+          if (difficulty === 'hard' || difficulty === 'nightmare') {
+            if (!Horror.carrying) Horror.pickUp(n);
+            else showSubtitle('手上已經抱著一隻了。', 1500, false);
+            return;
+          }
+          completeRescue(n);
           return;
         }
       }
@@ -2861,6 +2895,7 @@
       }
 
       if (gameState !== 'playing') {
+        Horror.idle();
         if (gameState === 'menu' || gameState === 'story') {
           const t = now * 0.00022;
           camera.position.set(Math.sin(t) * 6.5, 4.0 + Math.sin(t * 1.3) * 0.25, 22 + Math.cos(t) * 1.5);
@@ -3147,12 +3182,12 @@
       const moving = !player.hidingIn && (Math.abs(moveX) > 0.08 || Math.abs(moveZ) > 0.08);
       if (player.stamina < 20) sprintExhausted = true;
       else if (player.stamina >= 35) sprintExhausted = false;
-      const isSprinting = moving && player.sprinting && !player.crouching && !sprintExhausted;
+      const isSprinting = moving && player.sprinting && !player.crouching && !sprintExhausted && !Horror.held.crank;
       if (isSprinting && !player.hidingIn && Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z) < 4.0) {
         hadCloseCallThisRun = true;
       }
       const bmSlow = (isBloodMoon && bloodMoonStage === 2 && bloodMoonCountdown < 5.0) ? (0.62 + 0.38 * (bloodMoonCountdown / 5.0)) : 1.0;
-      const speed = (isSprinting ? 8.2 : (player.crouching ? 3.2 : 5.2)) * bmSlow;
+      const speed = (isSprinting ? 8.2 : (player.crouching ? 3.2 : 5.2)) * bmSlow * (Horror.carrying ? 0.85 : 1);
 
       if (moving) {
         const len = Math.hypot(moveX, moveZ);
@@ -3172,7 +3207,7 @@
       }
 
       // 體力 / 電量 / 噪音
-      if (isSprinting) player.stamina = Math.max(0, player.stamina - 22 * dt);
+      if (isSprinting) player.stamina = Math.max(0, player.stamina - (Horror.carrying ? 31 : 22) * dt);
       else player.stamina = Math.min(100, player.stamina + (player.hidingIn ? 28 : 14) * dt);
 
       if (player.lightOn) {
@@ -3226,6 +3261,7 @@
       }
 
       const distToPlayer = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
+      Horror.update(dt, distToPlayer, moving);
 
       // 拉開距離且免疫結束後，強光抗性歸零
       if (distToPlayer > 28 && flashStunImmuneTimer <= 0) flashStunCount = 0;
@@ -3325,7 +3361,7 @@
         if (flashlightFlickerDelay > 0) {
           flashlightFlickerDelay -= dt;
           flashlight.intensity = 0.3;
-        } else if (distToPlayer < 12 && Math.random() < 0.16) {
+        } else if ((distToPlayer < 12 && Math.random() < 0.16) || (difficulty === 'nightmare' && Math.sin(now * 0.00037) > 0.985 && Math.random() < 0.4)) {
           flashlight.intensity = 0.28;
         } else {
           const flicker = player.battery < 18 && Math.random() < 0.14 ? 0.35 : 1;
@@ -3335,13 +3371,13 @@
         flashlight.intensity = 0;
       }
       if (player.hidingIn) {
-        ambientLight.intensity = 0.72;
-        hemiLight.intensity = 0.65;
-        scene.fog.density = 0.022;
+        ambientLight.intensity = difficulty === 'easy' ? 0.2 : 0.1;
+        hemiLight.intensity = difficulty === 'easy' ? 0.16 : 0.08;
+        scene.fog.density = 0.04;
       } else {
         ambientLight.intensity = 0.36;
         hemiLight.intensity = 0.28;
-        const baseFog = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0);
+        const baseFog = (player.lightOn ? FOG_LIGHT_ON : FOG_LIGHT_OFF) * ((difficulty === 'hard' || difficulty === 'nightmare') ? 1.3 : 1.0) * Horror.fog;
         const edgeDist = (WORLD_RADIUS - 1.5) - Math.hypot(player.pos.x, player.pos.z);
         const edgeFogBoost = edgeDist < 6 ? (6 - edgeDist) * 0.008 : 0;
         scene.fog.density = baseFog + edgeFogBoost;
@@ -3439,7 +3475,8 @@
 
       // 距離連動心跳聲＋紅邊暗角預警（18m 內啟動）
       const dangerEl = document.getElementById('danger-flash');
-      const hbRange = (difficulty === 'hard' || difficulty === 'nightmare') ? 12 : 18;
+      const hardPlusNow = difficulty === 'hard' || difficulty === 'nightmare';
+      const hbRange = hardPlusNow ? 12 : 18;
       if (distToPlayer < hbRange) {
         if (!hintedHeartbeat) {
           hintedHeartbeat = true;
@@ -3457,11 +3494,12 @@
         const intensity = Math.max(0, Math.min(1, (18 - distToPlayer) / 14));
         heartbeatCooldown -= dt;
         if (heartbeatCooldown <= 0) {
-          playHeartbeat(intensity);
+          // 惡夢：心跳偶爾失準
+          if (difficulty !== 'nightmare' || Math.random() > 0.25) playHeartbeat(difficulty === 'nightmare' && Math.random() < 0.3 ? Math.random() : intensity);
           heartbeatCooldown = Math.max(0.38, 1.15 - intensity * 0.75);
         }
         const pulse = Math.max(0, Math.sin(now * (0.005 + intensity * 0.008)));
-        dangerEl.style.opacity = String((intensity * 0.42 * (0.45 + 0.55 * pulse)).toFixed(2));
+        dangerEl.style.opacity = hardPlusNow ? '0' : String((intensity * 0.42 * (0.45 + 0.55 * pulse)).toFixed(2));
       } else {
         heartbeatCooldown = 0;
         dangerEl.style.opacity = '0';
@@ -3561,6 +3599,7 @@
           }
           if (Math.hypot(naiwaState.pos.x - peekSpotX, naiwaState.pos.z - peekSpotZ) < 1.6 || peekCheckTimer > 2.8) {
             isNaiwaPeeking = true;
+            Horror.state.gasped = false;
             peekCheckTimer = 0;
             peekGraceTimer = difficulty === 'nightmare' ? 0.15 : 0.35;
             showSubtitle('它正湊在洞口往裡看……別動！', 2600, true);
@@ -3570,9 +3609,9 @@
         } else if (isNaiwaPeeking) {
           naiwaState.pos.set(peekSpotX, 0, peekSpotZ);
           naiwaState.yaw = Math.atan2(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
-          if (peekGraceTimer <= 0 && (dyaw > (difficulty === 'nightmare' ? 0.045 : 0.07) || player.lightOn)) {
+          if (peekGraceTimer <= 0 && (dyaw > (difficulty === 'nightmare' ? 0.045 : 0.07) || player.lightOn || Horror.breathBetrayed())) {
             isNaiwaPeeking = false;
-            lastDeathCause = player.lightOn ? 'hollow_light' : 'hollow_peek';
+            lastDeathCause = player.lightOn ? 'hollow_light' : (Horror.breathBetrayed() ? 'hollow_breath' : 'hollow_peek');
             document.getElementById('hollow-mask').classList.remove('active');
             hollowEnterAnim = 0;
             player.hidingIn = null;
@@ -3625,45 +3664,18 @@
       fakeAlertTimer -= dt;
       if (fakeAlertTimer <= 0) {
         fakeAlertTimer = (difficulty === 'hard' || difficulty === 'nightmare') ? (9 + Math.random() * 11) : (18 + Math.random() * 20);
-        if (distToPlayer > 25) { const laughVol = Math.max(0.08, Math.min(0.28, 0.28 * (1 - (distToPlayer - 25) / 45))); playExternalAudio('naiwaLaugh', laughVol, () => playNoiseBurst(1200, 0.08, 0.07), { singleton: true, cooldownMs: 12000 }); }
+        if (distToPlayer > 25) { const laughVol = Math.max(0.08, Math.min(0.28, 0.28 * (1 - (distToPlayer - 25) / 45))); playExternalAudio('naiwaLaugh' + (1 + Math.floor(Math.random() * 3)), 0.9, () => playNoiseBurst(1200, 0.08, 0.07), { singleton: true, cooldownMs: 12000, pos: naiwaState.pos }); }
       }
 
       const prevMode = naiwaState.mode;
       let nSpeed = ((difficulty === 'hard' || difficulty === 'nightmare') ? 4.9 : (difficulty === 'normal' ? 4.3 : 3.8)) * naiwaSpeedMult;
-      const closeLockDist = difficulty === 'nightmare' ? 11 : (difficulty === 'hard' ? 8 : 0);
-      const isCloseLocked = !rookieProtectionActive && !player.hidingIn && closeLockDist > 0 && distToPlayer < closeLockDist;
-      const noiseThreshold = (difficulty === 'hard' || difficulty === 'nightmare') ? 45 : 68;
-      const lureBlocked = naiwaState.mode === 'chase' && distToPlayer < 5.0;
-
       const activeLure = (isBloodMoon && bloodMoonStage >= 2) ? null : lures.find(l => l.landed);
-      if (activeLure && !lureBlocked) {
-        naiwaState.mode = 'lure';
-        naiwaState.target.copy(activeLure.pos);
-        chaseMemoryTimer = 0;
-      } else if (!rookieProtectionActive && !player.hidingIn && (distToPlayer < detectRange || player.noise > noiseThreshold || isCloseLocked)) {
-        naiwaState.mode = 'chase';
-        naiwaState.target.copy(player.pos);
-        lastSeenPos.copy(player.pos);
-        chaseMemoryTimer = difficulty === 'nightmare' ? 5.5 : (difficulty === 'hard' ? 3.5 : 0);
-        nSpeed += 0.9;
-      } else if (chaseMemoryTimer > 0 && !player.hidingIn) {
-        chaseMemoryTimer -= dt;
-        naiwaState.mode = 'chase';
-        naiwaState.target.copy(lastSeenPos);
-        nSpeed += 0.45;
-      } else {
-        naiwaState.mode = 'patrol';
-        if (Math.hypot(naiwaState.target.x - naiwaState.pos.x, naiwaState.target.z - naiwaState.pos.z) < 2.2) {
-          const a = Math.random() * Math.PI * 2;
-          const r = 8 + Math.random() * (WORLD_RADIUS - 16);
-          naiwaState.target.set(Math.cos(a) * r, 0, Math.sin(a) * r);
-        }
-      }
+      nSpeed = Horror.think(dt, distToPlayer, activeLure, nSpeed);
 
       if (prevMode !== 'chase' && naiwaState.mode === 'chase' && distToPlayer < detectRange + 4) {
         discoveredCount++;
         freezeTimer = 0.4;
-        const roarVol = Math.max(0.14, Math.min(0.45, 0.45 * (1 - distToPlayer / 45))); playExternalAudio('naiwaRoar', roarVol, () => playNoiseBurst(95, 0.4, 0.18), { singleton: true, cooldownMs: 9000 });
+        const roarVol = Math.max(0.14, Math.min(0.45, 0.45 * (1 - distToPlayer / 45))); playExternalAudio('naiwaRoar' + (1 + Math.floor(Math.random() * 3)), Math.max(0.6, roarVol), () => playNoiseBurst(95, 0.4, 0.18), { singleton: true, cooldownMs: 9000, pos: naiwaState.pos });
         showSubtitle('它發現你了……', 2400, true);
       }
 
@@ -3717,7 +3729,7 @@
         naiwaGroup.userData.leftLeg.rotation.x = 0;
         naiwaGroup.userData.rightLeg.rotation.x = 0;
       } else {
-        naiwaGroup.position.set(naiwaState.pos.x, naiwaStunTimer > 0 ? Math.abs(Math.sin(now * 0.022)) * 0.03 : 0, naiwaState.pos.z);
+        naiwaGroup.position.set(naiwaState.pos.x, naiwaStunTimer > 0 ? Math.abs(Math.sin(now * 0.022)) * 0.03 : Horror.crouchOffset(), naiwaState.pos.z);
         if (naiwaStunTimer > 0) {
           naiwaGroup.rotation.set(-0.18, naiwaState.yaw, Math.sin(now * 0.028) * 0.08);
         } else {
@@ -3728,7 +3740,7 @@
       }
 
       trackTimer -= dt;
-      if (trackTimer <= 0 && freezeTimer <= 0) {
+      if (trackTimer <= 0 && freezeTimer <= 0 && difficulty !== 'nightmare') {
         trackTimer = 0.65;
         const fp = new THREE.Mesh(
           new THREE.CircleGeometry(0.22, 8),
@@ -3737,13 +3749,14 @@
         fp.rotation.x = -Math.PI / 2;
         fp.position.set(naiwaState.pos.x, 0.03, naiwaState.pos.z);
         scene.add(fp);
-        footsteps.push({ mesh: fp, life: 12 });
+        footsteps.push({ mesh: fp, life: difficulty === 'hard' ? 3 : 12, max: difficulty === 'hard' ? 3 : 12 });
       }
       for (let i = footsteps.length - 1; i >= 0; i--) {
         footsteps[i].life -= dt;
-        footsteps[i].mesh.material.opacity = Math.max(0, (footsteps[i].life / 12) * 0.36);
+        footsteps[i].mesh.material.opacity = Math.max(0, (footsteps[i].life / footsteps[i].max) * 0.36);
         if (footsteps[i].life <= 0) {
           scene.remove(footsteps[i].mesh);
+          footsteps[i].mesh.geometry.dispose(); footsteps[i].mesh.material.dispose();
           footsteps.splice(i, 1);
         }
       }
@@ -3836,9 +3849,10 @@
       // 互動鍵平時隱藏，可互動時才顯示並直接標示項目名稱
       let interactLabel = '';
       if (player.hidingIn) interactLabel = '離開';
+      else if (Horror.nearNote()) interactLabel = '讀紙條';
       else {
         for (const n of nailongs) {
-          if (!n.rescued && player.pos.distanceTo(n.pos) < 4.2) { interactLabel = '救奶龍'; break; }
+          if (!n.rescued && player.pos.distanceTo(n.pos) < 4.2) { interactLabel = (difficulty === 'hard' || difficulty === 'nightmare') ? (Horror.carrying ? '' : '抱起') : '救奶龍'; break; }
         }
         if (!interactLabel) {
           for (const b of batteries) {
@@ -3909,6 +3923,8 @@
 
     window.onload = () => {
       initScene();
+      Horror.initScene3D();
+      window.HorrorReady = true;
       updateAchUI();
       resetMenuView();
       animate();
@@ -3917,5 +3933,6 @@
       document.getElementById('dossier-overlay').classList.remove('hidden');
     };
   </script>
+  <script src="./horror.js"></script>
 </body>
 </html>
