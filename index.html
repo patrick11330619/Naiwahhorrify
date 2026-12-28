@@ -584,7 +584,8 @@
         <h3 class="text-emerald-300 font-bold tracking-wider">二、操作方式</h3>
         <ul class="space-y-1 pl-4 list-disc text-slate-300/95">
           <li><span class="text-amber-200 font-bold">移動：</span>左下角虛擬搖桿（電腦版可用 <span class="font-mono-num">WASD</span> 或方向鍵）。</li>
-          <li><span class="text-amber-200 font-bold">轉動視角：</span>滑動螢幕空白處（支援多點觸控，邊走邊轉視角）。</li>
+          <li><span class="text-amber-200 font-bold">轉動視角：</span>滑動螢幕空白處（支援多點觸控，邊走邊轉視角）；電腦版按住滑鼠拖曳。</li>
+          <li><span class="text-amber-200 font-bold">電腦快捷鍵：</span>E 互動、F 手電筒、Q 誘餌、C 蹲下、Shift 衝刺、Esc／P 暫停。</li>
           <li><span class="text-amber-200 font-bold">開關（琥珀色）：</span>開關手電筒。開啟會耗電、提高被發現距離，連續開啟過久還會<span class="text-amber-200">過熱閃爍</span>；抓準時機快閃強光可讓奶蛙短暫愣住。</li>
           <li><span class="text-amber-200 font-bold">蹲下（青藍色）：</span>點擊切換，降低速度與噪音。</li>
           <li><span class="text-amber-200 font-bold">衝刺（翠綠色）：</span>點擊切換，加速逃跑但消耗體力並發出極大噪音（踩到<span class="text-amber-200">枯葉區</span>噪音放大 1.5 倍）。</li>
@@ -739,6 +740,9 @@
     let flashlightFlickerDelay = 0;
     let isJumpscarePending = false;
     let jumpscareDelayTimer = 0;
+    let jumpscareMode = 'instant'; // 'instant' | 'fake_escape' | 'flicker'
+    let jumpscareElapsed = 0;
+    let fakeEscapeTriggered = false;
     let lowBatWarned = false;
     let hideSubtitleCooldown = 0;
     let naiwaSpeedMult = 1.0;
@@ -1866,8 +1870,25 @@
       }
     }
 
+    // 清除上一局殘留的聲音與畫面效果
+    function cleanupRunEffects() {
+      stopAllExternalAudio();
+      stopBloodMoonEarRing();
+      document.getElementById('vignette').style.background = '';
+      document.getElementById('crosshair').classList.remove('hidden');
+      ['blood-noise', 'bm-blackout', 'bm-afterimage', 'danger-flash', 'flash-stun-overlay', 'exhaust-vignette'].forEach((id) => {
+        document.getElementById(id).style.opacity = '0';
+      });
+      document.getElementById('battery-charge-wrap').classList.add('hidden');
+      ['hud-left', 'hud-right', 'indicator-wrap'].forEach((id) => {
+        document.getElementById(id).classList.remove('hud-glitch-out', 'hud-blood-corrupt');
+      });
+      resetInput();
+    }
+
     // === 重置／開始遊戲 ===
     function resetGame() {
+      cleanupRunEffects();
       nailongs.forEach((n) => scene.remove(n.mesh));
       nailongs = [];
       batteries.forEach((b) => scene.remove(b.mesh));
@@ -1920,6 +1941,9 @@
       flashlightFlickerDelay = 0;
       isJumpscarePending = false;
       jumpscareDelayTimer = 0;
+      jumpscareMode = 'instant';
+      jumpscareElapsed = 0;
+      fakeEscapeTriggered = false;
       if (ambientLight) ambientLight.intensity = 0.36;
       if (hemiLight) hemiLight.intensity = 0.28;
       lowBatWarned = false;
@@ -2278,8 +2302,90 @@
 
     // === 鍵盤與行動按鈕 ===
     const keys = {};
-    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
+    let mouseLooking = false;
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.repeat) return;
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        if (gameState === 'playing') pauseGame();
+        else if (gameState === 'paused') resumeGame();
+        return;
+      }
+      if (gameState !== 'playing') return;
+      if (e.code === 'KeyE') handleInteract();
+      else if (e.code === 'KeyF') toggleLight();
+      else if (e.code === 'KeyQ') throwLure();
+      else if (e.code === 'KeyC') toggleCrouch();
+      else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') toggleSprint();
+    });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    function applyLook(dx, dy) {
+      player.yaw -= dx * 0.0052;
+      player.pitch = Math.max(-0.65, Math.min(0.65, player.pitch - dy * 0.0042));
+    }
+    // 電腦版：按住滑鼠左鍵拖曳轉視角
+    window.addEventListener('mousedown', (e) => {
+      if (gameState !== 'playing' || e.button !== 0) return;
+      if (e.target.closest('button') || e.target.closest('#joystick-zone')) return;
+      mouseLooking = true;
+      lastLookX = e.clientX; lastLookY = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseLooking || gameState !== 'playing') return;
+      applyLook(e.clientX - lastLookX, e.clientY - lastLookY);
+      lastLookX = e.clientX; lastLookY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { mouseLooking = false; });
+
+    // 觸控被系統中斷、切到背景時，清掉所有輸入狀態
+    function resetInput() {
+      resetJoystick();
+      lookTouchId = null;
+      mouseLooking = false;
+      Object.keys(keys).forEach((k) => { keys[k] = false; });
+    }
+    joyZone.addEventListener('touchcancel', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) resetJoystick();
+      }
+    });
+    window.addEventListener('touchcancel', (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    });
+    window.addEventListener('blur', () => { resetInput(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      resetInput();
+      if (gameState === 'playing') pauseGame();
+    });
+
+    function pauseGame() {
+      if (gameState !== 'playing') return;
+      gameState = 'paused';
+      resetInput();
+      document.getElementById('pause-overlay').classList.remove('hidden');
+    }
+    function resumeGame() {
+      document.getElementById('pause-overlay').classList.add('hidden');
+      ensureAudio();
+      gameState = 'playing';
+    }
+    function toggleCrouch() {
+      ensureAudio();
+      player.crouching = !player.crouching;
+      if (player.crouching) usedCrouchThisRun = true;
+    }
+    function toggleSprint() {
+      ensureAudio();
+      player.sprinting = !player.sprinting;
+      if (player.sprinting && !hintedSprint) {
+        hintedSprint = true;
+        showSubtitle('衝刺已開啟（再次點擊關閉）', 2200, false);
+      }
+    }
 
     function toggleLight() {
       ensureAudio();
@@ -2309,6 +2415,10 @@
                 showSubtitle(`奶蛙已適應強光，免疫中（${flashStunImmuneTimer.toFixed(1)}s）`, 1100, true);
               } else if (flashStunCooldown > 0) {
                 showSubtitle(`強光冷卻中（${flashStunCooldown.toFixed(1)}s）`, 1000, false);
+              } else if (flashStunCount >= 2) {
+                flashStunImmuneTimer = 25.0;
+                flashStunCooldown = 25.0;
+                showSubtitle('奶蛙已完全適應強光，快閃無效！', 1600, true);
               } else {
                 flashStunCount++;
                 player.battery = Math.max(0, player.battery - 12);
@@ -2316,36 +2426,31 @@
                   naiwaStunTimer = 1.8;
                   flashStunCooldown = 18.0;
                   showSubtitle('強光讓奶蛙短暫愣住了！（耗電 12%）', 1400, false);
-                } else if (flashStunCount === 2) {
+                } else {
                   naiwaStunTimer = 0.9;
                   flashStunCooldown = 22.0;
                   showSubtitle('奶蛙對強光產生抗性，僵直時間縮短！', 1500, true);
-                } else {
-                  naiwaStunTimer = 0;
-                  flashStunImmuneTimer = 25.0;
-                  flashStunCooldown = 25.0;
-                  showSubtitle('奶蛙已完全適應強光，快閃無效！', 1600, true);
                 }
-              // 被閃到時往後退一小步
-              naiwaState.pos.x += toN.x * 1.1;
-              naiwaState.pos.z += toN.z * 1.1;
-              resolveTreeCollision(naiwaState.pos, 0.72, false);
-              flashStunTotal++;
-              localStorage.setItem('naiwa_flash_stun_total', String(flashStunTotal));
-              if (flashStunTotal >= 3) unlockAchievement('flash_master');
-              if (flashStunTotal >= 10) unlockAchievement('flash_god');
-              const fOverlay = document.getElementById('flash-stun-overlay');
-              if (fOverlay) {
-                fOverlay.style.opacity = '0.65';
-                setTimeout(() => { fOverlay.style.opacity = '0'; }, 120);
-              }
-              playNoiseBurst(3200, 0.08, 0.14);
-              showSubtitle('強光讓奶蛙短暫愣住了！', 1400, false);
+                // 被閃到時往後退一小步
+                naiwaState.pos.x += toN.x * 1.1;
+                naiwaState.pos.z += toN.z * 1.1;
+                resolveTreeCollision(naiwaState.pos, 0.72, false);
+                flashStunTotal++;
+                localStorage.setItem('naiwa_flash_stun_total', String(flashStunTotal));
+                if (flashStunTotal >= 3) unlockAchievement('flash_master');
+                if (flashStunTotal >= 10) unlockAchievement('flash_god');
+                const fOverlay = document.getElementById('flash-stun-overlay');
+                if (fOverlay) {
+                  fOverlay.style.opacity = '0.65';
+                  setTimeout(() => { fOverlay.style.opacity = '0'; }, 120);
+                }
+                playNoiseBurst(3200, 0.08, 0.14);
               }
             }
           }
         }
-        lastLightToggleTime = tNow;
+      } else {
+        lastLightToggleTime = performance.now(); // 記錄關燈時間：關→開 450ms 內即為快閃
       }
       playClickSound();
     }
@@ -2542,19 +2647,8 @@
     bindTap('btn-light-top', toggleLight);
     bindTap('btn-lure', throwLure);
     bindTap('btn-interact', handleInteract);
-    bindTap('btn-crouch', () => {
-      ensureAudio();
-      player.crouching = !player.crouching;
-      if (player.crouching) usedCrouchThisRun = true;
-    });
-    bindTap('btn-sprint', () => {
-      ensureAudio();
-      player.sprinting = !player.sprinting;
-      if (player.sprinting && !hintedSprint) {
-        hintedSprint = true;
-        showSubtitle('衝刺已開啟（再次點擊關閉）', 2200, false);
-      }
-    });
+    bindTap('btn-crouch', toggleCrouch);
+    bindTap('btn-sprint', toggleSprint);
     bindTap('btn-audio-top', () => {
       ensureAudio();
       audioEnabled = !audioEnabled;
@@ -2563,17 +2657,11 @@
       }
       document.getElementById('audio-top-txt').textContent = `音效：${audioEnabled ? '開' : '關'}`;
     });
-    bindTap('btn-pause', () => {
-      if (gameState !== 'playing') return;
-      gameState = 'paused';
-      document.getElementById('pause-overlay').classList.remove('hidden');
-    });
-    bindTap('btn-resume', () => {
-      document.getElementById('pause-overlay').classList.add('hidden');
-      gameState = 'playing';
-    });
+    bindTap('btn-pause', pauseGame);
+    bindTap('btn-resume', resumeGame);
     bindTap('btn-quit', () => {
       document.getElementById('pause-overlay').classList.add('hidden');
+      cleanupRunEffects();
       showPlayingUI(false);
       resetMenuView();
       document.getElementById('menu-overlay').classList.remove('hidden');
@@ -2656,6 +2744,7 @@
     document.getElementById('btn-menu').addEventListener('click', () => {
       if (performance.now() < endScreenLockUntil) return;
       document.getElementById('end-overlay').classList.add('hidden');
+      cleanupRunEffects();
       resetMenuView();
       document.getElementById('menu-overlay').classList.remove('hidden');
       gameState = 'menu';
@@ -2700,26 +2789,74 @@
       if (gameState === 'jumpscare') {
         document.getElementById('hollow-mask').classList.remove('active');
         hollowEnterAnim = 0;
+        // Hide all trees during jumpscare so trunks/canopies NEVER block the face
+        for (let i = 0; i < trees.length; i++) {
+          if (trees[i].mesh) trees[i].mesh.visible = false;
+        }
         jumpscareTimer -= dt;
+        jumpscareElapsed += dt;
         const dir = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        naiwaGroup.position.set(
-          player.pos.x + dir.x * 2.55 + (Math.random() - 0.5) * 0.08,
-          player.pos.y - 3.35 + (Math.random() - 0.5) * 0.08,
-          player.pos.z + dir.z * 2.55
-        );
-        naiwaGroup.rotation.set(0, player.yaw, 0);
+
+        // Rapid lunge straight into camera: 2.6m -> 1.05m in 0.14s
+        const lungeT = Math.min(1, jumpscareElapsed / 0.14);
+        const dist = 2.6 - lungeT * 1.55;
+        const twitchX = Math.sin(now * 0.068) * 0.07 + (Math.random() - 0.5) * 0.05;
+        const twitchY = Math.cos(now * 0.058) * 0.05 + (Math.random() - 0.5) * 0.05;
+
+        // Instant FOV squeeze for suffocating proximity
+        const targetFov = 46;
+        if (Math.abs(camera.fov - targetFov) > 0.5) {
+          camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 20);
+          camera.updateProjectionMatrix();
+        }
+
+        const camY = player.crouching ? 1.15 : 1.7;
         camera.rotation.order = 'YXZ';
-        camera.rotation.set(0, player.yaw, 0);
-        flashlight.intensity = 5.5;
-        flashlight.position.copy(camera.position);
-        flashlightTarget.position.copy(naiwaGroup.position).add(new THREE.Vector3(0, 3.0, 0));
+        camera.rotation.set(0.02, player.yaw, (Math.random() - 0.5) * 0.07);
         camera.position.set(
-          player.pos.x + (Math.random() - 0.5) * 0.10,
-          player.pos.y + (Math.random() - 0.5) * 0.10,
+          player.pos.x + (Math.random() - 0.5) * 0.12,
+          camY + (Math.random() - 0.5) * 0.10,
           player.pos.z
         );
+
+        // Lock Naiwa's eyes (local y=2.94 * scale 1.26 ≈ 3.70) dead-center with camera
+        naiwaGroup.scale.set(1.26, 1.26, 1.26);
+        naiwaGroup.position.set(
+          player.pos.x + dir.x * dist + twitchX,
+          camY - 3.55 + twitchY,
+          player.pos.z + dir.z * dist
+        );
+        const tiltZ = 0.28 * Math.sin(jumpscareElapsed * 9.0 + 0.8);
+        naiwaGroup.rotation.set(0.18, player.yaw, tiltZ);
+
+        // Horror under-lighting strobe positioned cleanly in front of camera
+        const strobe = (Math.floor(now / 60) % 2 === 0);
+        flashlight.intensity = strobe ? 4.8 : 0.25;
+        flashlight.color.setHex(strobe ? 0xfecaca : 0x450a0a);
+        flashlight.position.set(camera.position.x, camera.position.y - 0.25, camera.position.z);
+        flashlightTarget.position.set(
+          naiwaGroup.position.x,
+          camY,
+          naiwaGroup.position.z
+        );
+
+        const flashEl = document.getElementById('flash-stun-overlay');
+        if (flashEl) {
+          flashEl.style.opacity = jumpscareElapsed < 0.08 ? '0.7' : '0';
+        }
+        if (scene.fog) scene.fog.density = 0.085;
+
         renderer.render(scene, camera);
-        if (jumpscareTimer <= 0) endGame(false);
+        if (jumpscareTimer <= 0) {
+          for (let i = 0; i < trees.length; i++) {
+            if (trees[i].mesh) trees[i].mesh.visible = true;
+          }
+          camera.fov = 68;
+          camera.updateProjectionMatrix();
+          naiwaGroup.scale.set(1.18, 1.18, 1.18);
+          if (flashEl) flashEl.style.opacity = '0';
+          endGame(false);
+        }
         return;
       }
 
@@ -2736,16 +2873,27 @@
       }
 
       if (isJumpscarePending) {
-        flashlight.intensity = 0;
         jumpscareDelayTimer -= dt;
-        renderer.render(scene, camera);
+        if (jumpscareMode === 'flicker') {
+          flashlight.intensity = (Math.floor(now / 45) % 2 === 0) ? 0.2 : 1.4;
+        }
         if (jumpscareDelayTimer <= 0) {
           isJumpscarePending = false;
+          // Force camera whip toward Naiwa on trigger
+          const dxN = naiwaState.pos.x - player.pos.x;
+          const dzN = naiwaState.pos.z - player.pos.z;
+          player.yaw = Math.atan2(-dxN, -dzN);
+          jumpscareElapsed = 0;
           gameState = 'jumpscare';
-          jumpscareTimer = 1.35;
+          jumpscareTimer = 1.3;
           playJumpscareScream();
+          return;
         }
-        return;
+        // 假逃生：遊戲照常進行，玩家可以繼續走；其他模式維持定格
+        if (jumpscareMode !== 'fake_escape') {
+          renderer.render(scene, camera);
+          return;
+        }
       }
 
       survivalTime += dt;
@@ -3079,6 +3227,9 @@
 
       const distToPlayer = Math.hypot(player.pos.x - naiwaState.pos.x, player.pos.z - naiwaState.pos.z);
 
+      // 拉開距離且免疫結束後，強光抗性歸零
+      if (distToPlayer > 28 && flashStunImmuneTimer <= 0) flashStunCount = 0;
+
       // 樹洞進出平滑轉場 (0 = 外面, 1 = 洞內)
       const targetHollowAnim = player.hidingIn ? 1 : 0;
       hollowEnterAnim += (targetHollowAnim - hollowEnterAnim) * Math.min(1, dt * 6.5);
@@ -3334,7 +3485,6 @@
                 naiwaFleeTriggered = true;
                 hollowPatrolMode = false;
                 naiwaState.mode = 'patrol';
-        if (distToPlayer > 28) flashStunCount = 0;
                 const awayAngle = Math.atan2(naiwaState.pos.z - hPos.z, naiwaState.pos.x - hPos.x) + (Math.random() - 0.5) * 0.8;
                 const farR = WORLD_RADIUS - 12;
                 naiwaState.target.set(
@@ -3598,12 +3748,33 @@
         }
       }
 
-      // 抓到判定（新手保護期間不會被抓死）
+      // 抓到判定（新手保護期間不會被抓死）— 隨機三種觸發模式打破預告感
       if (!rookieProtectionActive && !player.hidingIn && distToPlayer < 2.35 && !isJumpscarePending) {
-        isJumpscarePending = true;
-        jumpscareDelayTimer = 0.25;
-        flashlight.intensity = 0;
-        return;
+        const r = Math.random();
+        if (r < 0.50) {
+          // 模式 A：零前搖・瞬殺
+          jumpscareMode = 'instant';
+          const dxN = naiwaState.pos.x - player.pos.x;
+          const dzN = naiwaState.pos.z - player.pos.z;
+          player.yaw = Math.atan2(-dxN, -dzN);
+          jumpscareElapsed = 0;
+          gameState = 'jumpscare';
+          jumpscareTimer = 1.3;
+          playJumpscareScream();
+          return;
+        } else if (r < 0.80) {
+          // 模式 B：假逃生・讓你多走 0.65~1.15s 再強制轉頭貼臉
+          jumpscareMode = 'fake_escape';
+          isJumpscarePending = true;
+          jumpscareDelayTimer = 0.65 + Math.random() * 0.5;
+          return;
+        } else {
+          // 模式 C：極短頻閃後瞬殺
+          jumpscareMode = 'flicker';
+          isJumpscarePending = true;
+          jumpscareDelayTimer = 0.22;
+          return;
+        }
       }
 
       // 出口逃脫判定（惡夢模式需停留拉開大門 2 秒）
